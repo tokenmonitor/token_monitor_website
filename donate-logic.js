@@ -60,5 +60,30 @@
     return amount === null ? "Give once" : "Give once (" + formatAmount(amount) + ")";
   }
 
-  return { MIN_AMOUNT: MIN_AMOUNT, MAX_AMOUNT: MAX_AMOUNT, parseAmount: parseAmount, formatAmount: formatAmount, resolveLink: resolveLink, buttonLabel: buttonLabel };
+  // Download flow: Download button -> support.html?download=<platform> (ask) -> Stripe -> thanks -> download.html.
+  var PLATFORMS = ["mac-swift", "mac-rust", "windows"];
+  var PENDING_TTL_MS = 24 * 60 * 60 * 1000;
+
+  function parsePlatform(value) {
+    return PLATFORMS.indexOf(value) >= 0 ? value : null;
+  }
+
+  // download.html URL for a platform; `donated` ("monthly" | "once") only changes the page's greeting.
+  function downloadUrl(platform, donated) {
+    var p = parsePlatform(platform);
+    if (!p) return null;
+    return "download.html?platform=" + p + (donated === "monthly" || donated === "once" ? "&donated=" + donated : "");
+  }
+
+  // The platform remembered across the Stripe round trip, from its stored JSON, or null when absent,
+  // malformed, unknown or older than a day.
+  function pendingPlatform(raw, now) {
+    if (!raw) return null;
+    var data;
+    try { data = JSON.parse(raw); } catch (e) { return null; }
+    if (!data || typeof data.at !== "number" || now - data.at > PENDING_TTL_MS || now < data.at) return null;
+    return parsePlatform(data.platform);
+  }
+
+  return { PLATFORMS: PLATFORMS, parsePlatform: parsePlatform, downloadUrl: downloadUrl, pendingPlatform: pendingPlatform, MIN_AMOUNT: MIN_AMOUNT, MAX_AMOUNT: MAX_AMOUNT, parseAmount: parseAmount, formatAmount: formatAmount, resolveLink: resolveLink, buttonLabel: buttonLabel };
 });

@@ -55,3 +55,33 @@ test("buttonLabel reflects mode and amount", () => {
   assert.equal(d.buttonLabel("monthly", null), "Support monthly");
   assert.equal(d.buttonLabel("once", null), "Give once");
 });
+
+// --- download flow: remembering the installer across the Stripe round trip ---
+
+test("parsePlatform accepts only the three known platforms", () => {
+  assert.equal(d.parsePlatform("mac-rust"), "mac-rust");
+  assert.equal(d.parsePlatform("linux"), null);
+  assert.equal(d.parsePlatform(null), null);
+});
+
+test("downloadUrl builds the download page URL and adds the donor greeting only for real modes", () => {
+  assert.equal(d.downloadUrl("windows"), "download.html?platform=windows");
+  assert.equal(d.downloadUrl("mac-swift", "monthly"), "download.html?platform=mac-swift&donated=monthly");
+  assert.equal(d.downloadUrl("mac-swift", "<script>"), "download.html?platform=mac-swift");
+  assert.equal(d.downloadUrl("bogus"), null);
+});
+
+test("pendingPlatform returns a fresh remembered platform", () => {
+  const now = 1_000_000;
+  assert.equal(d.pendingPlatform(JSON.stringify({ platform: "windows", at: now - 5000 }), now), "windows");
+});
+
+test("pendingPlatform ignores stale, future, malformed, empty and unknown entries", () => {
+  const now = 10 * 24 * 3600 * 1000;
+  const day = 24 * 3600 * 1000;
+  assert.equal(d.pendingPlatform(JSON.stringify({ platform: "windows", at: now - day - 1 }), now), null);
+  assert.equal(d.pendingPlatform(JSON.stringify({ platform: "windows", at: now + 1000 }), now), null);
+  assert.equal(d.pendingPlatform("not json", now), null);
+  assert.equal(d.pendingPlatform(null, now), null);
+  assert.equal(d.pendingPlatform(JSON.stringify({ platform: "evil", at: now }), now), null);
+});
