@@ -1,0 +1,56 @@
+name: Release check
+
+# Proves the Download buttons work against the real GitHub releases: the three
+# platforms each resolve to a published installer that downloads. Run by:
+#   * the token_monitor release process after it publishes (workflow_dispatch
+#     with the version, or repository_dispatch event "tokenmon-release");
+#   * a daily schedule, to catch a deleted asset or a draft left unpublished;
+#   * pull requests, with the unit tests only.
+# The site itself needs no deploy per release: download.html reads the releases
+# at page load.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version every platform must resolve to (empty = any)
+        type: string
+        default: ""
+  repository_dispatch:
+    types: [tokenmon-release]
+  schedule:
+    - cron: "17 6 * * *"
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  unit:
+    name: Unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: node --test tests/*.test.js
+
+  live:
+    name: Live downloads
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Resolve and fetch each platform's installer
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version || github.event.client_payload.version }}
+        run: |
+          set -euo pipefail
+          if [ -n "$VERSION" ]; then
+            node tests/live-release.js --version "$VERSION"
+          else
+            node tests/live-release.js
+          fi
