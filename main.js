@@ -36,6 +36,13 @@
   onScroll();
   window.addEventListener("scroll", onScroll, { passive: true });
 
+  // Download dropdown in the nav: close on outside click or Escape.
+  const dlMenu = $("#dlMenu");
+  if (dlMenu) {
+    document.addEventListener("click", (e) => { if (!dlMenu.contains(e.target)) dlMenu.open = false; });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") dlMenu.open = false; });
+  }
+
   /* ---------- Marquee ---------- */
   const marqueeRow = $("#marqueeRow");
   const chipList = [
