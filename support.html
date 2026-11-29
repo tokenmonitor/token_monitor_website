@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Buy me a coffee · TokenMon</title>
-  <meta name="description" content="TokenMon is free, open source and built by one developer. If it's useful to you, you can buy me a coffee.">
+  <title>Support TokenMon</title>
+  <meta name="description" content="TokenMon is free, open source and built by one developer. If it's useful to you, you can chip in monthly or give once.">
   <meta name="theme-color" content="#f7f6f3" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0d0d10" media="(prefers-color-scheme: dark)">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261109">
+  <link rel="stylesheet" href="styles.css?v=20261128">
 </head>
 <body>
   <div class="aurora" aria-hidden="true"><span></span><span></span><span></span></div>
@@ -25,7 +25,7 @@
         <span>TokenMon</span>
       </a>
       <div class="nav__actions">
-        <a class="btn btn--small btn--primary" href="https://github.com/tokenmonitor/token_monitor/releases/latest">Download</a>
+        <a class="btn btn--small btn--primary" href="index.html#install">Download</a>
       </div>
     </div>
   </header>
@@ -35,10 +35,10 @@
 
     <section class="tip__thanks" id="tipThanks" hidden>
       <p class="label">Thank you</p>
-      <h1>Thanks for the coffee.<br><em>It means a lot.</em></h1>
-      <p class="tip__lede">Stripe has emailed you a receipt. TokenMon stays free and open source, and support like yours keeps it that way.</p>
+      <h1 id="tipThanksTitle">Thank you.<br><em>It means a lot.</em></h1>
+      <p class="tip__lede" id="tipThanksLede">Stripe has emailed you a receipt. TokenMon stays free and open source, and support like yours keeps it that way.</p>
       <div class="cta">
-        <a class="btn btn--primary" href="https://github.com/tokenmonitor/token_monitor/releases/latest">Download TokenMon</a>
+        <a class="btn btn--primary" href="index.html#install">Download TokenMon</a>
         <a class="btn btn--ghost" href="index.html">Back to TokenMon</a>
       </div>
     </section>
@@ -46,17 +46,24 @@
     <section class="tip__ask" id="tipAsk">
       <header class="tip__head" id="tipHeadSupport">
         <p class="label">Support the developer</p>
-        <h1>Enjoying TokenMon?<br><em>Buy me a coffee.</em></h1>
-        <p class="tip__lede">TokenMon is free, open source and built by one developer. If it has saved you from hitting a usage limit by surprise, you can buy me a coffee.</p>
+        <h1>Enjoying TokenMon?<br><em>Help keep it going.</em></h1>
+        <p class="tip__lede">TokenMon is free, open source and built by one developer. If it has saved you from hitting a usage limit by surprise, a small monthly gift keeps it maintained. Prefer a single coffee? Switch to one time.</p>
       </header>
       <header class="tip__head" id="tipHeadDownload" hidden>
         <p class="label">Before you download</p>
-        <h1>TokenMon is free.<br><em>Coffee keeps it going.</em></h1>
-        <p class="tip__lede">TokenMon is open source and built by one developer. If you'd like to chip in, a coffee helps keep it maintained.</p>
+        <h1>TokenMon is free.<br><em>Support keeps it going.</em></h1>
+        <p class="tip__lede">TokenMon is open source and built by one developer. If you'd like to chip in, a monthly gift or a one-time coffee helps keep it maintained.</p>
       </header>
 
       <div class="tip__row">
       <form class="tip__card" id="tipForm" novalidate>
+        <fieldset class="tip__mode" id="tipMode">
+          <legend class="label">How often</legend>
+          <div class="tip__grid tip__grid--2">
+            <label class="tip__option"><input type="radio" name="mode" value="monthly" checked><span>Monthly</span></label>
+            <label class="tip__option"><input type="radio" name="mode" value="once"><span>One time</span></label>
+          </div>
+        </fieldset>
         <fieldset class="tip__amounts">
           <legend class="label">Choose an amount</legend>
           <div class="tip__grid" id="tipPresets"></div>
@@ -65,15 +72,15 @@
             <input type="number" inputmode="decimal" min="1" max="10000" step="0.01" placeholder="Enter an amount" id="tipCustomInput" aria-label="Custom amount in US dollars">
           </label>
         </fieldset>
-        <button class="btn btn--primary tip__go" type="submit" id="tipGo">Buy me a coffee</button>
+        <button class="btn btn--primary tip__go" type="submit" id="tipGo">Support monthly</button>
         <p class="tip__error" id="tipError" role="alert" hidden></p>
-        <p class="tip__note">You'll pay on Stripe's secure checkout page, and you can still change the amount there. TokenMon never sees your card details.</p>
+        <p class="tip__note" id="tipNote">Monthly gifts renew each month and you can cancel any time from the link in your Stripe receipt. You'll pay on Stripe's secure checkout page. TokenMon never sees your card details.</p>
       </form>
 
       <aside class="tip__skip" id="tipSkip" hidden>
         <h2>Not today?</h2>
         <p>TokenMon is free for everyone, and that won't change. If you can't chip in right now, that's okay.</p>
-        <a class="btn btn--ghost" href="https://github.com/tokenmonitor/token_monitor/releases/latest">Continue to download</a>
+        <a class="btn btn--ghost" href="download.html?platform=mac-swift">Continue to download</a>
       </aside>
       </div>
     </section>
@@ -103,6 +110,7 @@
     </symbol>
   </svg>
 
-  <script src="support.js?v=20261109"></script>
+  <script src="donate-logic.js?v=20261128"></script>
+  <script src="support.js?v=20261128"></script>
 </body>
 </html>

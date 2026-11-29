@@ -702,6 +702,10 @@ code { font-family: var(--font-mono); font-size: 0.86em; padding: 0.1em 0.38em; 
 }
 .tip__amounts { margin: 0; padding: 0; border: 0; min-width: 0; }
 .tip__grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.tip__mode { margin: 0 0 22px; padding: 0; border: 0; min-width: 0; }
+.tip__mode .label { margin-bottom: 10px; }
+.tip__grid--2 { grid-template-columns: repeat(2, 1fr); }
+.tip__grid--2 .tip__option span { height: 48px; font-size: 1rem; }
 .tip__option { position: relative; cursor: pointer; }
 .tip__option input { position: absolute; opacity: 0; pointer-events: none; }
 .tip__option span {
