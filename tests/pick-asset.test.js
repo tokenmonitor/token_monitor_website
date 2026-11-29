@@ -59,3 +59,20 @@ test("returns null when nothing matches or input is bad", () => {
   assert.equal(pickAsset("linux", [mac("1.14.0")]), null);
   assert.equal(pickAsset("__proto__", [mac("1.14.0")]), null);
 });
+
+const { shouldAutoStart } = require("../pick-asset.js");
+
+test("a fresh visit always starts the download, even if the same file started earlier in this tab", () => {
+  assert.equal(shouldAutoStart("navigate", "https://x/a.msi", "https://x/a.msi"), true);
+  assert.equal(shouldAutoStart(undefined, "https://x/a.msi", "https://x/a.msi"), true);
+});
+
+test("a reload or back/forward does not start a file that already started", () => {
+  assert.equal(shouldAutoStart("reload", "https://x/a.msi", "https://x/a.msi"), false);
+  assert.equal(shouldAutoStart("back_forward", "https://x/a.msi", "https://x/a.msi"), false);
+});
+
+test("a reload still starts when nothing, or a different file, started before", () => {
+  assert.equal(shouldAutoStart("reload", null, "https://x/a.msi"), true);
+  assert.equal(shouldAutoStart("reload", "https://x/b.pkg", "https://x/a.msi"), true);
+});

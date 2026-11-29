@@ -43,5 +43,13 @@
     return null;
   }
 
-  return { pickAsset: pickAsset, PLATFORMS: PLATFORMS };
+  // Whether the download page should start the file now. A fresh visit (a link, the donation flow,
+  // typing the URL) always starts it; a reload or back/forward to a page whose file already started
+  // does not, so the file is not downloaded again.
+  function shouldAutoStart(navType, startedUrl, url) {
+    var revisit = navType === "reload" || navType === "back_forward";
+    return !(revisit && startedUrl === url);
+  }
+
+  return { pickAsset: pickAsset, shouldAutoStart: shouldAutoStart, PLATFORMS: PLATFORMS };
 });

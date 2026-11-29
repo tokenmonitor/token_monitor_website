@@ -51,9 +51,11 @@
     $("#dlHint").textContent = info.hint;
     $("#dlCard").hidden = false;
     status.textContent = "Your download is on its way.";
-    // Start the download once per browser tab session and file, so reloads don't re-trigger it.
-    if (store.get(STARTED_KEY) === asset.url) return;
+    // Start on every fresh visit; skip only a reload or back/forward of a file that already started.
+    const nav = (window.performance && performance.getEntriesByType("navigation")[0]) || {};
+    const startedBefore = store.get(STARTED_KEY);
     store.set(STARTED_KEY, asset.url);
+    if (!picker.shouldAutoStart(nav.type, startedBefore, asset.url)) return;
     window.setTimeout(() => window.location.assign(asset.url), 600);
   };
 
