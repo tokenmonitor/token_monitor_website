@@ -1,0 +1,57 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const d = require("../donate-logic.js");
+
+const ONCE = "https://buy.stripe.com/once";
+const M10 = "https://buy.stripe.com/m10";
+const cfg = (over = {}) => ({ TIP_LINK: ONCE, MONTHLY_LINKS: { 5: "", 10: M10, 15: "", 25: "", 50: "" }, MONTHLY_CUSTOM_LINK: "", ...over });
+
+test("parseAmount validates range and rounds to cents", () => {
+  assert.equal(d.parseAmount("10"), 10);
+  assert.equal(d.parseAmount(" 7.456 "), 7.46);
+  for (const bad of ["", "abc", "0.5", "10001", "-3", "Infinity", null, undefined]) assert.equal(d.parseAmount(bad), null);
+  assert.equal(d.parseAmount("1"), 1);
+  assert.equal(d.parseAmount("10000"), 10000);
+});
+
+test("monthly preset uses its fixed link with no prefilled amount", () => {
+  assert.deepEqual(d.resolveLink(cfg(), "monthly", 10), { ok: true, mode: "monthly", url: M10, amount: 10, fellBack: false });
+});
+
+test("monthly preset with no link is unavailable for monthly only", () => {
+  assert.deepEqual(d.resolveLink(cfg(), "monthly", 5), { ok: false, reason: "unavailable", mode: "monthly" });
+  assert.equal(d.resolveLink(cfg(), "once", 5).ok, true);
+});
+
+test("one time uses the tip link with prefilled_amount in cents", () => {
+  const r = d.resolveLink(cfg(), "once", 25);
+  assert.equal(r.url, `${ONCE}?prefilled_amount=2500`);
+  assert.equal(r.mode, "once");
+});
+
+test("monthly custom falls back to one time without MONTHLY_CUSTOM_LINK", () => {
+  const r = d.resolveLink(cfg(), "monthly", "custom", "12.5");
+  assert.equal(r.mode, "once");
+  assert.equal(r.fellBack, true);
+  assert.equal(r.url, `${ONCE}?prefilled_amount=1250`);
+});
+
+test("monthly custom uses MONTHLY_CUSTOM_LINK when set", () => {
+  const r = d.resolveLink(cfg({ MONTHLY_CUSTOM_LINK: "https://buy.stripe.com/sub" }), "monthly", "custom", "12");
+  assert.equal(r.mode, "monthly");
+  assert.equal(r.fellBack, false);
+  assert.equal(r.url, "https://buy.stripe.com/sub?prefilled_amount=1200");
+});
+
+test("invalid custom amount is rejected; missing tip link is unavailable", () => {
+  assert.deepEqual(d.resolveLink(cfg(), "once", "custom", "0"), { ok: false, reason: "invalid" });
+  assert.deepEqual(d.resolveLink(cfg({ TIP_LINK: "" }), "once", 10), { ok: false, reason: "unavailable", mode: "once" });
+});
+
+test("buttonLabel reflects mode and amount", () => {
+  assert.equal(d.buttonLabel("monthly", 10), "Support monthly ($10/mo)");
+  assert.equal(d.buttonLabel("once", 10), "Give once ($10)");
+  assert.equal(d.buttonLabel("once", 12.5), "Give once ($12.50)");
+  assert.equal(d.buttonLabel("monthly", null), "Support monthly");
+  assert.equal(d.buttonLabel("once", null), "Give once");
+});
