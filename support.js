@@ -83,6 +83,7 @@
     $("main").classList.add("tip--download");
     $("#tipHeadSupport").hidden = true;
     $("#tipHeadDownload").hidden = false;
+    $("#tipLedeDownload").hidden = false;
     $("#tipSkip").hidden = false;
   }
 

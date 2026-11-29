@@ -834,3 +834,5 @@ code { font-family: var(--font-mono); font-size: 0.86em; padding: 0.1em 0.38em; 
 
 .dl__support { margin-top: 40px; text-align: center; color: var(--ink-2); font-size: var(--text-small, 0.9rem); }
 .dl__support a { color: inherit; text-decoration: underline; }
+.tip__lede--after { margin: 40px auto 0; text-align: center; }
+.tip__lede--after[hidden] { display: none; }
