@@ -36,6 +36,13 @@
     set: (v) => { try { window.sessionStorage.setItem(MODE_KEY, v); } catch (e) { /* storage may be blocked */ } },
   };
 
+  const PENDING_KEY = "tokenmon.pendingDownload";
+  const pending = {
+    get: () => { try { return window.localStorage.getItem(PENDING_KEY); } catch (e) { return null; } },
+    set: (platform) => { try { window.localStorage.setItem(PENDING_KEY, JSON.stringify({ platform, at: Date.now() })); } catch (e) { /* storage may be blocked */ } },
+    clear: () => { try { window.localStorage.removeItem(PENDING_KEY); } catch (e) { /* storage may be blocked */ } },
+  };
+
   const nav = $("#nav");
   if (nav) {
     const onScroll = () => nav.classList.toggle("is-scrolled", window.scrollY > 8);
@@ -46,6 +53,14 @@
   const params = new URLSearchParams(window.location.search);
   if (params.has("thanks") && $("#tipThanks")) {
     const mode = params.get("mode") || store.get();
+    // The Stripe redirect is fixed per link, so the installer picked at the start of the flow was
+    // remembered here. Send the donor straight to it; the download page starts the file.
+    const platform = donate && donate.pendingPlatform(pending.get(), Date.now());
+    if (platform) {
+      pending.clear();
+      window.location.replace(donate.downloadUrl(platform, mode));
+      return;
+    }
     if (mode === "monthly") {
       $("#tipThanksTitle").innerHTML = "Thank you for<br><em>supporting monthly.</em>";
       $("#tipThanksLede").textContent =
@@ -59,6 +74,11 @@
   }
 
   // Arriving from a Download button: offer to chip in, with the download one click away.
+  const wanted = donate && donate.parsePlatform(params.get("download"));
+  if (wanted) {
+    pending.set(wanted);
+    $("#tipSkipLink").href = donate.downloadUrl(wanted);
+  }
   if (params.has("download") && $("#tipSkip")) {
     $("main").classList.add("tip--download");
     $("#tipHeadSupport").hidden = true;

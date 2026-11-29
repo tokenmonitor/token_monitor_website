@@ -25,6 +25,12 @@
   const platform = new URLSearchParams(window.location.search).get("platform");
   const info = Object.prototype.hasOwnProperty.call(PLATFORMS, platform) ? PLATFORMS[platform] : null;
 
+  // Arriving from a donation: greet the donor, not just the downloader.
+  const donated = new URLSearchParams(window.location.search).get("donated");
+  if (donated === "monthly" || donated === "once") {
+    $("#dlTitle").innerHTML = "Thank you for<br><em>supporting TokenMon.</em>";
+  }
+
   const status = $("#dlStatus");
   const fallback = $("#dlFallback");
 

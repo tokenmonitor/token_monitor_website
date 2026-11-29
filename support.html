@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261128">
+  <link rel="stylesheet" href="styles.css?v=20261130">
 </head>
 <body>
   <div class="aurora" aria-hidden="true"><span></span><span></span><span></span></div>
@@ -38,7 +38,7 @@
       <h1 id="tipThanksTitle">Thank you.<br><em>It means a lot.</em></h1>
       <p class="tip__lede" id="tipThanksLede">Stripe has emailed you a receipt. TokenMon stays free and open source, and support like yours keeps it that way.</p>
       <div class="cta">
-        <a class="btn btn--primary" href="index.html#install">Download TokenMon</a>
+        <a class="btn btn--primary" id="tipThanksDownload" href="index.html#install">Download TokenMon</a>
         <a class="btn btn--ghost" href="index.html">Back to TokenMon</a>
       </div>
     </section>
@@ -79,8 +79,9 @@
 
       <aside class="tip__skip" id="tipSkip" hidden>
         <h2>Not today?</h2>
-        <p>TokenMon is free for everyone, and that won't change. If you can't chip in right now, that's okay.</p>
-        <a class="btn btn--ghost" href="download.html?platform=mac-swift">Continue to download</a>
+        <p>TokenMon is free for everyone, and it's built by one developer. The people who chip in are the reason it keeps getting better, and we'd love for you to be one of them.</p>
+        <p>If you can't right now, that's okay. Your download is still free.</p>
+        <a class="btn btn--ghost" id="tipSkipLink" href="index.html#install">Continue without supporting TokenMon</a>
       </aside>
       </div>
     </section>
@@ -110,7 +111,7 @@
     </symbol>
   </svg>
 
-  <script src="donate-logic.js?v=20261128"></script>
-  <script src="support.js?v=20261129"></script>
+  <script src="donate-logic.js?v=20261130"></script>
+  <script src="support.js?v=20261130"></script>
 </body>
 </html>
