@@ -11,7 +11,13 @@
   // Set each link's after-payment redirect to support.html?thanks=1&mode=monthly (Stripe redirect
   // URLs are fixed per link; the page also remembers the mode locally if the query is missing).
   // Empty string = not created yet: monthly is then reported as "not switched on" for that amount.
-  const MONTHLY_LINKS = { 5: "", 10: "", 15: "", 25: "", 50: "" };
+  const MONTHLY_LINKS = {
+    5: "https://buy.stripe.com/3cIdR9dUxd667b50ZA9k401",
+    10: "https://buy.stripe.com/bJe6oH6s5aXYdzt8s29k402",
+    15: "https://buy.stripe.com/bJeeVdg2Ffee8f95fQ9k403",
+    25: "https://buy.stripe.com/8x214n2bP4zAbrlbEe9k404",
+    50: "https://buy.stripe.com/7sY14neYB6HI0MH7nY9k405",
+  };
 
   // Optional: a recurring Payment Link where the customer chooses the price, if Stripe allows it
   // for your account. Used for monthly "Other" with prefilled_amount. Leave "" otherwise, and
