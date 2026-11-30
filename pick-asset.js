@@ -6,12 +6,36 @@
 })(typeof self !== "undefined" ? self : this, function () {
   "use strict";
 
-  // tag: release tag pattern; asset: installer file name pattern. Both case-insensitive.
-  // mac-swift must not match TokenMon-RustBeta-<ver>.pkg, -dSYM.zip or plain .zip.
+  // macOS pkg names. Releases that ship the Rust beta (TokenMon-RustBeta-<ver>.pkg) name the Swift
+  // app TokenMon-<ver>.pkg. From the release where the Rust app is the macOS app on, TokenMon-<ver>.pkg
+  // is the Rust app and the Swift app, while it still ships, is TokenMon-Swift-<ver>.pkg.
+  var SWIFT_PKG = /^TokenMon-Swift-\d[^/]*\.pkg$/i;
+  var PLAIN_PKG = /^TokenMon-\d[^/]*\.pkg$/i;
+  var RUST_BETA_PKG = /^TokenMon-RustBeta-\d[^/]*\.pkg$/i;
+  var NOTHING = /$^/;
+
+  function ships(names, pattern) {
+    return names.some(function (n) { return pattern.test(n); });
+  }
+
+  // tag: release tag pattern; asset(names): the installer file name pattern for a release whose
+  // asset names are `names`. Both case-insensitive. No pattern matches a .zip or -dSYM.zip.
   var PLATFORMS = {
-    "mac-swift": { tag: /^v\d/i, asset: /^TokenMon-\d[^/]*\.pkg$/i },
-    "mac-rust": { tag: /^v\d/i, asset: /^TokenMon-RustBeta-\d[^/]*\.pkg$/i },
-    windows: { tag: /^windows-v\d/i, asset: /^tokenmon-windows-\d[^/]*-x64\.msi$/i },
+    "mac-rust": {
+      tag: /^v\d/i,
+      asset: function (names) { return ships(names, RUST_BETA_PKG) ? RUST_BETA_PKG : PLAIN_PKG; },
+    },
+    "mac-swift": {
+      tag: /^v\d/i,
+      asset: function (names) {
+        if (ships(names, SWIFT_PKG)) return SWIFT_PKG;
+        return ships(names, RUST_BETA_PKG) ? PLAIN_PKG : NOTHING;
+      },
+    },
+    windows: {
+      tag: /^windows-v\d/i,
+      asset: function () { return /^tokenmon-windows-\d[^/]*-x64\.msi$/i; },
+    },
   };
 
   function versionFrom(tag) {
@@ -28,9 +52,11 @@
       if (!release || release.draft || release.prerelease) continue;
       if (!spec.tag.test(String(release.tag_name || ""))) continue;
       var assets = Array.isArray(release.assets) ? release.assets : [];
+      var names = assets.map(function (a) { return String((a && a.name) || ""); });
+      var pattern = spec.asset(names);
       for (var j = 0; j < assets.length; j++) {
         var asset = assets[j];
-        if (asset && spec.asset.test(String(asset.name || "")) && asset.browser_download_url) {
+        if (asset && pattern.test(String(asset.name || "")) && asset.browser_download_url) {
           return {
             name: asset.name,
             url: asset.browser_download_url,
