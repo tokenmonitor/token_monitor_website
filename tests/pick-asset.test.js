@@ -25,6 +25,25 @@ test("mac-rust picks the RustBeta pkg", () => {
   assert.equal(pickAsset("mac-rust", [mac("1.14.0")]).name, "TokenMon-RustBeta-1.14.0.pkg");
 });
 
+// From the release where the Rust app is the macOS app.
+const macRust = (v) => rel(`v${v}`, [`TokenMon-${v}.zip`, `TokenMon-${v}.pkg`, `TokenMon-Swift-${v}.pkg`]);
+
+test("once the Swift pkg is TokenMon-Swift-*, mac-rust picks TokenMon-<ver>.pkg", () => {
+  const got = pickAsset("mac-rust", [macRust("1.15.0"), mac("1.14.0")]);
+  assert.equal(got.name, "TokenMon-1.15.0.pkg");
+  assert.equal(got.version, "1.15.0");
+});
+
+test("once the Swift pkg is TokenMon-Swift-*, mac-swift picks it", () => {
+  assert.equal(pickAsset("mac-swift", [macRust("1.15.0"), mac("1.14.0")]).name, "TokenMon-Swift-1.15.0.pkg");
+});
+
+test("after the Swift app stops shipping, mac-rust takes the newest pkg and mac-swift the last Swift one", () => {
+  const releases = [rel("v1.16.0", ["TokenMon-1.16.0.zip", "TokenMon-1.16.0.pkg"]), macRust("1.15.0")];
+  assert.equal(pickAsset("mac-rust", releases).name, "TokenMon-1.16.0.pkg");
+  assert.equal(pickAsset("mac-swift", releases).name, "TokenMon-Swift-1.15.0.pkg");
+});
+
 test("windows picks the x64 msi from a windows-v tag", () => {
   const got = pickAsset("windows", [mac("1.14.0"), win("0.3.0")]);
   assert.equal(got.name, "tokenmon-windows-0.3.0-x64.msi");
@@ -46,7 +65,7 @@ test("drafts and prereleases are skipped, falling back to an older release", () 
   assert.equal(got.version, "1.14.0");
 });
 
-test("the Swift release without a Swift pkg is skipped", () => {
+test("a release with only the Rust beta pkg is skipped for mac-swift", () => {
   const onlyRust = rel("v1.15.0", ["TokenMon-RustBeta-1.15.0.pkg"]);
   assert.equal(pickAsset("mac-swift", [onlyRust, mac("1.14.0")]).version, "1.14.0");
 });
