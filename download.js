@@ -5,13 +5,13 @@
   const STARTED_KEY = "tokenmon.dlStarted";
 
   const PLATFORMS = {
-    "mac-swift": {
-      label: "TokenMon for macOS",
-      hint: "This build is unsigned, so macOS Gatekeeper may warn when you open the installer. Right-click the .pkg and choose Open, then confirm. After each update macOS asks once to let TokenMon read its Keychain item. Choose Always Allow.",
-    },
     "mac-rust": {
-      label: "TokenMon for macOS (Rust client, beta)",
-      hint: "This beta build is unsigned, so macOS Gatekeeper may warn. Right-click the .pkg and choose Open. It reads the Swift app's Keychain item, so you don't need to sign in again, and macOS asks once for permission. Choose Always Allow.",
+      label: "TokenMon for macOS",
+      hint: "This build is unsigned, so macOS Gatekeeper may warn when you open the installer. Right-click the .pkg and choose Open, then confirm. It replaces the Swift app and keeps your sign-ins. macOS asks once to let TokenMon read its Keychain item. Choose Always Allow.",
+    },
+    "mac-swift": {
+      label: "TokenMon for macOS (Swift client)",
+      hint: "This build is unsigned, so macOS Gatekeeper may warn when you open the installer. Right-click the .pkg and choose Open, then confirm. After each update macOS asks once to let TokenMon read its Keychain item. Choose Always Allow.",
     },
     windows: {
       label: "TokenMon for Windows",
