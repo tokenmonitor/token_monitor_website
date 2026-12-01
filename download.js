@@ -5,13 +5,9 @@
   const STARTED_KEY = "tokenmon.dlStarted";
 
   const PLATFORMS = {
-    "mac-rust": {
+    mac: {
       label: "TokenMon for macOS",
-      hint: "This build is unsigned, so macOS Gatekeeper may warn when you open the installer. Right-click the .pkg and choose Open, then confirm. It replaces the Swift app and keeps your sign-ins. macOS asks once to let TokenMon read its Keychain item. Choose Always Allow.",
-    },
-    "mac-swift": {
-      label: "TokenMon for macOS (Swift client)",
-      hint: "This build is unsigned, so macOS Gatekeeper may warn when you open the installer. Right-click the .pkg and choose Open, then confirm. After each update macOS asks once to let TokenMon read its Keychain item. Choose Always Allow.",
+      hint: "This build is unsigned, so macOS Gatekeeper may warn when you open the installer. Right-click the .pkg and choose Open, then confirm. It replaces the old Swift app and keeps your sign-ins. macOS asks once to let TokenMon read its Keychain item. Choose Always Allow.",
     },
     windows: {
       label: "TokenMon for Windows",
@@ -22,7 +18,9 @@
   const $ = (sel) => document.querySelector(sel);
   const picker = window.TokenMonPickAsset;
 
-  const platform = new URLSearchParams(window.location.search).get("platform");
+  // "mac-swift" and "mac-rust" are old links from when macOS had two clients.
+  const rawPlatform = new URLSearchParams(window.location.search).get("platform");
+  const platform = rawPlatform === "mac-swift" || rawPlatform === "mac-rust" ? "mac" : rawPlatform;
   const info = Object.prototype.hasOwnProperty.call(PLATFORMS, platform) ? PLATFORMS[platform] : null;
 
   // Arriving from a donation: greet the donor, not just the downloader.

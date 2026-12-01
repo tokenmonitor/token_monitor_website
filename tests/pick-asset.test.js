@@ -11,37 +11,27 @@ const rel = (tag, names, extra = {}) => ({
   ...extra,
 });
 
-const mac = (v) => rel(`v${v}`, [`TokenMon-${v}.zip`, `TokenMon-${v}-dSYM.zip`, `TokenMon-RustBeta-${v}.pkg`, `TokenMon-${v}.pkg`]);
+const mac = (v) => rel(`v${v}`, [`TokenMon-${v}.zip`, `TokenMon-${v}-dSYM.zip`, `TokenMon-${v}.pkg`]);
 const win = (v) => rel(`windows-v${v}`, [`tokenmon-windows-${v}-x64.msi`, `tokenmon-windows-${v}-x64.zip`]);
 
-test("mac-swift picks the Swift pkg, not the RustBeta pkg, zip or dSYM", () => {
-  const got = pickAsset("mac-swift", [win("0.3.0"), mac("1.14.0")]);
-  assert.equal(got.name, "TokenMon-1.14.0.pkg");
-  assert.equal(got.version, "1.14.0");
-  assert.equal(got.url, dl("TokenMon-1.14.0.pkg"));
-});
-
-test("mac-rust picks the RustBeta pkg", () => {
-  assert.equal(pickAsset("mac-rust", [mac("1.14.0")]).name, "TokenMon-RustBeta-1.14.0.pkg");
-});
-
-// From the release where the Rust app is the macOS app.
-const macRust = (v) => rel(`v${v}`, [`TokenMon-${v}.zip`, `TokenMon-${v}.pkg`, `TokenMon-Swift-${v}.pkg`]);
-
-test("once the Swift pkg is TokenMon-Swift-*, mac-rust picks TokenMon-<ver>.pkg", () => {
-  const got = pickAsset("mac-rust", [macRust("1.15.0"), mac("1.14.0")]);
+test("mac picks the pkg, not the zip or dSYM", () => {
+  const got = pickAsset("mac", [win("1.15.0"), mac("1.15.0")]);
   assert.equal(got.name, "TokenMon-1.15.0.pkg");
   assert.equal(got.version, "1.15.0");
+  assert.equal(got.url, dl("TokenMon-1.15.0.pkg"));
 });
 
-test("once the Swift pkg is TokenMon-Swift-*, mac-swift picks it", () => {
-  assert.equal(pickAsset("mac-swift", [macRust("1.15.0"), mac("1.14.0")]).name, "TokenMon-Swift-1.15.0.pkg");
+test("mac never offers a release before 1.15.0, whose pkg is the retired Swift app", () => {
+  assert.equal(pickAsset("mac", [mac("1.14.0")]), null);
+  assert.equal(pickAsset("mac", [mac("1.9.9")]), null);
+  assert.equal(pickAsset("mac", [mac("1.15.1"), mac("1.14.0")]).version, "1.15.1");
+  assert.equal(pickAsset("mac", [mac("2.0.0")]).version, "2.0.0");
+  assert.equal(pickAsset("mac", [mac("1.100.0")]).version, "1.100.0");
 });
 
-test("after the Swift app stops shipping, mac-rust takes the newest pkg and mac-swift the last Swift one", () => {
-  const releases = [rel("v1.16.0", ["TokenMon-1.16.0.zip", "TokenMon-1.16.0.pkg"]), macRust("1.15.0")];
-  assert.equal(pickAsset("mac-rust", releases).name, "TokenMon-1.16.0.pkg");
-  assert.equal(pickAsset("mac-swift", releases).name, "TokenMon-Swift-1.15.0.pkg");
+test("the retired mac-swift and mac-rust names resolve to nothing in the picker", () => {
+  assert.equal(pickAsset("mac-swift", [mac("1.15.0")]), null);
+  assert.equal(pickAsset("mac-rust", [mac("1.15.0")]), null);
 });
 
 test("windows picks the x64 msi from a windows-v tag", () => {
@@ -57,24 +47,19 @@ test("matching is case-insensitive", () => {
 });
 
 test("drafts and prereleases are skipped, falling back to an older release", () => {
-  const got = pickAsset("mac-swift", [
-    { ...mac("1.15.0"), draft: true },
-    { ...mac("1.14.5"), prerelease: true },
-    mac("1.14.0"),
+  const got = pickAsset("mac", [
+    { ...mac("1.16.0"), draft: true },
+    { ...mac("1.15.5"), prerelease: true },
+    mac("1.15.0"),
   ]);
-  assert.equal(got.version, "1.14.0");
-});
-
-test("a release with only the Rust beta pkg is skipped for mac-swift", () => {
-  const onlyRust = rel("v1.15.0", ["TokenMon-RustBeta-1.15.0.pkg"]);
-  assert.equal(pickAsset("mac-swift", [onlyRust, mac("1.14.0")]).version, "1.14.0");
+  assert.equal(got.version, "1.15.0");
 });
 
 test("returns null when nothing matches or input is bad", () => {
-  assert.equal(pickAsset("windows", [mac("1.14.0")]), null);
-  assert.equal(pickAsset("mac-swift", [win("0.3.0")]), null);
-  assert.equal(pickAsset("mac-swift", []), null);
-  assert.equal(pickAsset("mac-swift", null), null);
+  assert.equal(pickAsset("windows", [mac("1.15.0")]), null);
+  assert.equal(pickAsset("mac", [win("0.3.0")]), null);
+  assert.equal(pickAsset("mac", []), null);
+  assert.equal(pickAsset("mac", null), null);
   assert.equal(pickAsset("linux", [mac("1.14.0")]), null);
   assert.equal(pickAsset("__proto__", [mac("1.14.0")]), null);
 });

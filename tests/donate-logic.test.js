@@ -58,16 +58,18 @@ test("buttonLabel reflects mode and amount", () => {
 
 // --- download flow: remembering the installer across the Stripe round trip ---
 
-test("parsePlatform accepts only the three known platforms", () => {
-  assert.equal(d.parsePlatform("mac-rust"), "mac-rust");
+test("parsePlatform accepts only the known platforms and maps the old macOS names to mac", () => {
+  assert.equal(d.parsePlatform("mac"), "mac");
+  assert.equal(d.parsePlatform("mac-rust"), "mac");
+  assert.equal(d.parsePlatform("mac-swift"), "mac");
   assert.equal(d.parsePlatform("linux"), null);
   assert.equal(d.parsePlatform(null), null);
 });
 
 test("downloadUrl builds the download page URL and adds the donor greeting only for real modes", () => {
   assert.equal(d.downloadUrl("windows"), "download.html?platform=windows");
-  assert.equal(d.downloadUrl("mac-swift", "monthly"), "download.html?platform=mac-swift&donated=monthly");
-  assert.equal(d.downloadUrl("mac-swift", "<script>"), "download.html?platform=mac-swift");
+  assert.equal(d.downloadUrl("mac-swift", "monthly"), "download.html?platform=mac&donated=monthly");
+  assert.equal(d.downloadUrl("mac", "<script>"), "download.html?platform=mac");
   assert.equal(d.downloadUrl("bogus"), null);
 });
 

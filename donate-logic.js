@@ -61,10 +61,13 @@
   }
 
   // Download flow: Download button -> support.html?download=<platform> (ask) -> Stripe -> thanks -> download.html.
-  var PLATFORMS = ["mac-swift", "mac-rust", "windows"];
+  var PLATFORMS = ["mac", "windows"];
+  // Links and saved choices from when macOS had two clients: both are the one macOS client now.
+  var LEGACY = { "mac-swift": "mac", "mac-rust": "mac" };
   var PENDING_TTL_MS = 24 * 60 * 60 * 1000;
 
   function parsePlatform(value) {
+    if (Object.prototype.hasOwnProperty.call(LEGACY, value)) return LEGACY[value];
     return PLATFORMS.indexOf(value) >= 0 ? value : null;
   }
 

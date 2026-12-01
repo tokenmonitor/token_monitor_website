@@ -1,6 +1,6 @@
 // Live preview of the TokenMon menu bar dropdown.
 //
-// Each panel follows the layout of its SwiftUI view in the app (ProviderSwitcherView,
+// Each panel follows the layout of its view in the app (ProviderSwitcherView,
 // PanelCard, SlimUsageTrack, DailyBudgetBarsView, MetricStatGrid, OverviewPanelView).
 // Usage figures are sample values; dates are computed from today.
 (() => {
