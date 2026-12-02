@@ -81,6 +81,9 @@
   }
   if (params.has("download") && $("#tipSkip")) {
     $("main").classList.add("tip--download");
+    // The page is already the download step: hide the header Download button so it can't send people elsewhere.
+    const navActions = document.querySelector(".nav__actions");
+    if (navActions) navActions.style.display = "none";
     $("#tipHeadSupport").hidden = true;
     $("#tipHeadDownload").hidden = false;
     $("#tipLedeDownload").hidden = false;
