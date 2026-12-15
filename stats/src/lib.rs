@@ -10,7 +10,7 @@ mod edge;
 pub const INGEST: &str = include_str!("ingest.sql");
 pub const WEEKLY: &str = include_str!("weekly.sql");
 pub const RANKINGS: &str = "SELECT substr(installation,1,16) AS label, CAST(sum(tokens) AS TEXT) AS tokens FROM usage WHERE day >= date('now','-7 days') AND day < date('now') GROUP BY installation ORDER BY sum(tokens) DESC, installation LIMIT 100";
-pub const MODELS: &str = "SELECT provider || ' / ' || model AS label, CAST(tokens AS TEXT) AS tokens FROM weekly WHERE week=(SELECT max(week) FROM weekly) ORDER BY weekly.tokens DESC, label LIMIT 100";
+pub const MODELS: &str = "SELECT week || ' · ' || provider || ' / ' || model AS label, CAST(tokens AS TEXT) AS tokens FROM weekly WHERE week=(SELECT max(week) FROM weekly) ORDER BY weekly.tokens DESC, label LIMIT 100";
 pub const DOMAIN: &[u8] = b"tokenmon.xyz/v1/stats\0";
 pub const LIMIT: usize = 16384;
 

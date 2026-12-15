@@ -7,7 +7,7 @@ async fn fetch(mut req: Request, env: Env, _: Context) -> Result<Response> {
     if req.method() == Method::Get {
         let (sql, title) = match path.as_str() {
             "/leaderboard" | "/leaderboard/" => (RANKINGS, "Last seven complete days"),
-            "/leaderboard/weekly" => (MODELS, "Latest reported week by model"),
+            "/leaderboard/weekly" => (MODELS, "Weekly model totals by week starting Monday"),
             _ => return Response::error("Not found", 404),
         };
         let rows = env.d1("DB")?.prepare(sql).all().await?.results::<Entry>()?;

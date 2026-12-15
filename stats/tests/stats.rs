@@ -56,7 +56,10 @@ fn replay_and_rollup() {
     let (name, n): (String, String) = db
         .query_row(MODELS, [], |r| Ok((r.get(0)?, r.get(1)?)))
         .unwrap();
-    assert_eq!((name.as_str(), n.as_str()), ("cursor / composer", "16"));
+    assert_eq!(
+        (name.as_str(), n.as_str()),
+        ("2026-12-07 · cursor / composer", "16")
+    );
     let sql = RANKINGS.replace("'now'", "'2026-12-14'");
     assert_eq!(
         db.query_row(&sql, [], |r| r.get::<_, String>(1)).unwrap(),
