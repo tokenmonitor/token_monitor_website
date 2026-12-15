@@ -1,0 +1,42 @@
+name = "tokenmon-stats"
+main = "build/index.js"
+compatibility_date = "2026-05-01"
+workers_dev = false
+preview_urls = false
+routes = [
+  {pattern = "tokenmon.xyz/api/v1/stats", zone_name = "tokenmon.xyz"},
+  {pattern = "tokenmon.xyz/leaderboard*", zone_name = "tokenmon.xyz"}
+]
+
+[build]
+command = "worker-build --release"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "tokenmon-stats"
+database_id = "00000000-0000-0000-0000-000000000000"
+
+[[queues.producers]]
+binding = "REPORTS"
+queue = "tokenmon-reports"
+
+[[queues.consumers]]
+queue = "tokenmon-reports"
+max_concurrency = 1
+max_batch_size = 20
+max_batch_timeout = 5
+max_retries = 5
+dead_letter_queue = "tokenmon-reports-dead"
+
+[[ratelimits]]
+name = "IP_LIMIT"
+namespace_id = "98101"
+simple = { limit = 120, period = 60 }
+
+[[ratelimits]]
+name = "KEY_LIMIT"
+namespace_id = "98102"
+simple = { limit = 30, period = 60 }
+
+[triggers]
+crons = ["15 4 * * *"]

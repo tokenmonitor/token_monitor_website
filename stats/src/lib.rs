@@ -1,0 +1,126 @@
+//! TokenMon public statistics.
+use chrono::{DateTime, NaiveDate};
+use ed25519_dalek::{Signature, VerifyingKey};
+use serde::{Deserialize, Serialize};
+use std::collections::BTreeSet;
+
+#[cfg(target_arch = "wasm32")]
+mod edge;
+
+pub const INGEST: &str = include_str!("ingest.sql");
+pub const WEEKLY: &str = include_str!("weekly.sql");
+pub const RANKINGS: &str = "SELECT substr(installation,1,16) AS label, CAST(sum(tokens) AS TEXT) AS tokens FROM usage WHERE day >= date('now','-7 days') AND day < date('now') GROUP BY installation ORDER BY sum(tokens) DESC, installation LIMIT 100";
+pub const MODELS: &str = "SELECT provider || ' / ' || model AS label, CAST(tokens AS TEXT) AS tokens FROM weekly WHERE week=(SELECT max(week) FROM weekly) ORDER BY weekly.tokens DESC, label LIMIT 100";
+pub const DOMAIN: &[u8] = b"tokenmon.xyz/v1/stats\0";
+pub const LIMIT: usize = 16384;
+
+#[derive(Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Row {
+    pub provider: String,
+    pub model: String,
+    pub tokens: u64,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Submission {
+    sent_at: i64,
+    day: String,
+    platform: String,
+    version: String,
+    rows: Vec<Row>,
+}
+
+/// Queue records deliberately omit IP, signature and client metadata.
+#[derive(Debug, Serialize, Deserialize)]
+pub enum Job {
+    Usage {
+        installation: String,
+        day: String,
+        rows: Vec<Row>,
+    },
+    Rollup {
+        monday: String,
+    },
+}
+
+pub fn verify(body: &[u8], public: &str, signature: &str, now: i64) -> Option<Job> {
+    if body.len() > LIMIT || public.len() != 64 || signature.len() != 128 {
+        return None;
+    }
+    let mut bytes = [0; 32];
+    hex::decode_to_slice(public, &mut bytes).ok()?;
+    let key = VerifyingKey::from_bytes(&bytes).ok()?;
+    let sig = Signature::from_slice(&hex::decode(signature).ok()?).ok()?;
+    key.verify_strict(&[DOMAIN, body].concat(), &sig).ok()?;
+    let data: Submission = serde_json::from_slice(body).ok()?;
+    let day = data.day.parse::<NaiveDate>().ok()?;
+    let age = (DateTime::from_timestamp(now, 0)?.date_naive() - day).num_days();
+    if data.sent_at.abs_diff(now) > 300
+        || !(1..=28).contains(&age)
+        || day.to_string() != data.day
+        || !matches!(data.platform.as_str(), "macos" | "linux" | "windows")
+        || data.version.len() > 32
+        || data.version.split('.').count() != 3
+        || !data.version.split('.').all(|n| n.parse::<u32>().is_ok())
+        || !(1..=64).contains(&data.rows.len())
+    {
+        return None;
+    }
+    let mut seen = BTreeSet::new();
+    for row in &data.rows {
+        if !matches!(
+            row.provider.as_str(),
+            "claude" | "cursor" | "opencode" | "openrouter"
+        ) || row.model.is_empty()
+            || row.model.len() > 96
+            || !row
+                .model
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b"-._:/".contains(&b))
+            || !(1..=1_000_000_000_000).contains(&row.tokens)
+            || !seen.insert((&row.provider, &row.model))
+        {
+            return None;
+        }
+    }
+    Some(Job::Usage {
+        installation: hex::encode(bytes),
+        day: data.day,
+        rows: data.rows,
+    })
+}
+
+#[derive(Deserialize, Serialize)]
+pub struct Entry {
+    pub label: String,
+    pub tokens: String,
+}
+
+pub fn page(title: &str, rows: &[Entry]) -> String {
+    let mut out = format!(
+        r#"<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TokenMon · {title}</title><style>body{{font:16px system-ui;background:#101620;color:#edf4ff;max-width:52rem;margin:5vh auto;padding:1rem}}a{{color:#83cdfa}}table{{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}}td,th{{padding:.8rem;border-bottom:1px solid #35404f;text-align:right}}td:nth-child(2),th:nth-child(2){{text-align:left;overflow-wrap:anywhere}}p{{color:#afc2d8}}</style><nav><a href="/">TokenMon</a> · <a href="/leaderboard">Installations</a> · <a href="/leaderboard/weekly">Weekly models</a></nav><h1>{title}</h1><p>Opt-in, self-reported token counts · UTC · Top 100</p>"#
+    );
+    if rows.is_empty() {
+        out.push_str("<p>No reports yet.</p>");
+    } else {
+        out.push_str("<table><tr><th>Rank</th><th>Entry</th><th>Tokens</th></tr>");
+        for (i, row) in rows.iter().enumerate() {
+            let escape = |s: &str| {
+                s.replace('&', "&amp;")
+                    .replace('<', "&lt;")
+                    .replace('>', "&gt;")
+            };
+            out.push_str(&format!(
+                "<tr><td>{}</td><td>{}</td><td>{}</td></tr>",
+                i + 1,
+                escape(&row.label),
+                escape(&row.tokens)
+            ));
+        }
+        out.push_str("</table>");
+    }
+    out.push_str("</html>");
+    out
+}
