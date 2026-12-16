@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Thanks for downloading · TokenMon</title>
-  <meta name="description" content="Thanks for downloading TokenMon. Your download starts automatically, and if you like it you can support the developers monthly or give once.">
+  <title>Download TokenMon</title>
+  <meta name="description" content="Choose a TokenMon installer or archive for macOS, Windows or Linux.">
   <meta name="theme-color" content="#f7f6f3" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0d0d10" media="(prefers-color-scheme: dark)">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261132">
+  <link rel="stylesheet" href="styles.css?v=20261215">
 </head>
 <body>
   <div class="aurora" aria-hidden="true"><span></span><span></span><span></span></div>
@@ -25,23 +25,40 @@
         <span>TokenMon</span>
       </a>
       <div class="nav__actions">
-        <a class="btn btn--small btn--primary" href="index.html#install">Download</a>
+        <a class="btn btn--small btn--primary" href="support.html">Support TokenMon</a>
       </div>
     </div>
   </header>
 
-  <main class="tip container">
+  <main class="tip container downloads">
     <img src="assets/app-icon.png" alt="" width="96" height="96" class="tip__icon">
 
-    <section class="dl" id="dl" aria-live="polite">
-      <p class="label">Thank you</p>
-      <h1 id="dlTitle">Thanks for<br><em>downloading TokenMon.</em></h1>
-      <p class="tip__lede" id="dlStatus">Looking for the latest release...</p>
+    <section class="dl" id="dl">
+      <h1 id="dlTitle">Download TokenMon</h1>
+      <nav class="dl__platforms" aria-label="Operating system">
+        <a href="?platform=mac" data-os="mac">macOS</a>
+        <a href="?platform=windows" data-os="windows">Windows</a>
+        <a href="?platform=linux" data-os="linux">Linux</a>
+      </nav>
+      <p id="dlStatus" role="status">Choose your operating system to see available downloads.</p>
+      <noscript><a href="https://github.com/tokenmonitor/token_monitor/releases">Download from GitHub Releases</a></noscript>
 
       <div class="dl__card" id="dlCard" hidden>
-        <p class="dl__file"><code id="dlFile"></code></p>
-        <p class="dl__version" id="dlVersion"></p>
-        <p class="dl__retry">Your download should start automatically. If it doesn't, <a id="dlLink" href="https://github.com/tokenmonitor/token_monitor/releases">click here</a>.</p>
+        <label class="dl__cpu" id="dlCpu" hidden>Processor
+          <select id="dlArch" aria-describedby="dlHint">
+            <option value="x86_64">Intel / AMD (x86_64)</option>
+            <option value="aarch64">ARM64 (aarch64)</option>
+          </select>
+        </label>
+        <fieldset class="dl__formats">
+          <legend class="label">Choose a package</legend>
+          <div id="dlOptions"></div>
+        </fieldset>
+        <p class="dl__file" id="dlFile" aria-live="polite"></p>
+        <a class="btn btn--primary" id="dlLink" aria-describedby="dlFile">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>
+          <span id="dlAction">Download</span>
+        </a>
         <p class="dl__hint" id="dlHint"></p>
       </div>
 
@@ -78,7 +95,7 @@
     </symbol>
   </svg>
 
-  <script src="pick-asset.js?v=20261132"></script>
-  <script src="download.js?v=20261132"></script>
+  <script src="pick-asset.js?v=20261215"></script>
+  <script src="download.js?v=20261215"></script>
 </body>
 </html>

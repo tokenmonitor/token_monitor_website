@@ -1,6 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { pickAsset } = require("../pick-asset.js");
+const { pickAssets } = require("../pick-asset.js");
+const pickAsset = (platform, releases) => pickAssets(platform, releases)[0] || null;
 
 const dl = (n) => `https://github.com/tokenmonitor/token_monitor/releases/download/x/${n}`;
 const rel = (tag, names, extra = {}) => ({
@@ -14,7 +15,7 @@ const rel = (tag, names, extra = {}) => ({
 const mac = (v) => rel(`v${v}`, [`TokenMon-${v}.zip`, `TokenMon-${v}-dSYM.zip`, `TokenMon-${v}.pkg`]);
 const win = (v) => rel(`windows-v${v}`, [`tokenmon-windows-${v}-x64.msi`, `tokenmon-windows-${v}-x64.zip`]);
 
-test("mac picks the pkg, not the zip or dSYM", () => {
+test("mac lists the pkg first", () => {
   const got = pickAsset("mac", [win("1.15.0"), mac("1.15.0")]);
   assert.equal(got.name, "TokenMon-1.15.0.pkg");
   assert.equal(got.version, "1.15.0");
@@ -64,19 +65,24 @@ test("returns null when nothing matches or input is bad", () => {
   assert.equal(pickAsset("__proto__", [mac("1.14.0")]), null);
 });
 
-const { shouldAutoStart } = require("../pick-asset.js");
-
-test("a fresh visit always starts the download, even if the same file started earlier in this tab", () => {
-  assert.equal(shouldAutoStart("navigate", "https://x/a.msi", "https://x/a.msi"), true);
-  assert.equal(shouldAutoStart(undefined, "https://x/a.msi", "https://x/a.msi"), true);
+test("both desktop formats are offered without debug or checksum files", () => {
+  assert.deepEqual(pickAssets("mac", [mac("1.16.1")]).map(f => f.name), ["TokenMon-1.16.1.pkg", "TokenMon-1.16.1.zip"]);
+  assert.deepEqual(pickAssets("windows", [win("1.16.1")]).map(f => f.name),
+    ["tokenmon-windows-1.16.1-x64.msi", "tokenmon-windows-1.16.1-x64.zip"]);
 });
 
-test("a reload or back/forward does not start a file that already started", () => {
-  assert.equal(shouldAutoStart("reload", "https://x/a.msi", "https://x/a.msi"), false);
-  assert.equal(shouldAutoStart("back_forward", "https://x/a.msi", "https://x/a.msi"), false);
+test("Linux release lists three packages for each CPU in a stable order", () => {
+  const names = ["tokenmon_1.16.1_amd64.deb", "tokenmon-1.16.1-1.x86_64.rpm", "tokenmon-linux-1.16.1-x86_64.tar.gz",
+    "tokenmon_1.16.1_arm64.deb", "tokenmon-1.16.1-1.aarch64.rpm", "tokenmon-linux-1.16.1-aarch64.tar.gz"];
+  const files = pickAssets("linux", [mac("1.16.1"), rel("linux-v1.16.1", ["SHA256SUMS", ...names].reverse())]);
+  assert.deepEqual(files.map(f => f.name), names);
+  assert.deepEqual(files.map(f => f.arch), ["x86_64", "x86_64", "x86_64", "aarch64", "aarch64", "aarch64"]);
+  assert.ok(files.every(f => f.version === "1.16.1"));
 });
 
-test("a reload still starts when nothing, or a different file, started before", () => {
-  assert.equal(shouldAutoStart("reload", null, "https://x/a.msi"), true);
-  assert.equal(shouldAutoStart("reload", "https://x/b.pkg", "https://x/a.msi"), true);
+test("partial releases never mix versions or include untrusted URLs", () => {
+  const latest = mac("1.17.0");
+  latest.assets[0].browser_download_url = "javascript:alert(1)";
+  latest.assets.push(...mac("1.16.0").assets);
+  assert.deepEqual(pickAssets("mac", [latest, mac("1.16.0")]).map(f => f.name), ["TokenMon-1.17.0.pkg"]);
 });

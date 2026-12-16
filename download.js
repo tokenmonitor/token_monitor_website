@@ -2,80 +2,91 @@
   "use strict";
 
   const API = "https://api.github.com/repos/tokenmonitor/token_monitor/releases?per_page=30";
-  const STARTED_KEY = "tokenmon.dlStarted";
-
-  const PLATFORMS = {
+  const platforms = {
     mac: {
-      label: "TokenMon for macOS",
-      hint: "This build is unsigned, so macOS Gatekeeper may warn when you open the installer. Right-click the .pkg and choose Open, then confirm. It replaces the old Swift app and keeps your sign-ins. macOS asks once to let TokenMon read its Keychain item. Choose Always Allow.",
+      label: "macOS 14+",
+      hint: "Gatekeeper may warn because this build is unsigned. On first launch, macOS may ask for access to your saved TokenMon sign-ins in Keychain.",
     },
     windows: {
-      label: "TokenMon for Windows",
-      hint: "This installer isn't code signed yet, so Windows SmartScreen may show a warning. Click More info, then Run anyway.",
+      label: "Windows 10 / 11 · x64",
+      hint: "These files are unsigned, so Windows SmartScreen may show a warning when you open them.",
+    },
+    linux: {
+      label: "Linux · glibc 2.28+",
+      hint: "Unsure which processor to choose? Run uname -m in a terminal and match the result above.",
     },
   };
 
-  const $ = (sel) => document.querySelector(sel);
-  const picker = window.TokenMonPickAsset;
-
-  // "mac-swift" and "mac-rust" are old links from when macOS had two clients.
-  const rawPlatform = new URLSearchParams(window.location.search).get("platform");
-  const platform = rawPlatform === "mac-swift" || rawPlatform === "mac-rust" ? "mac" : rawPlatform;
-  const info = Object.prototype.hasOwnProperty.call(PLATFORMS, platform) ? PLATFORMS[platform] : null;
-
-  // Arriving from a donation: greet the donor, not just the downloader.
-  const donated = new URLSearchParams(window.location.search).get("donated");
-  if (donated === "monthly" || donated === "once") {
-    $("#dlTitle").innerHTML = "Thank you for<br><em>supporting TokenMon.</em>";
+  const $ = sel => document.querySelector(sel);
+  const params = new URLSearchParams(location.search);
+  const raw = params.get("platform");
+  const platform = raw === "mac-swift" || raw === "mac-rust" ? "mac" : raw;
+  const donated = params.get("donated");
+  const donor = donated === "monthly" || donated === "once";
+  if (donor) $("#dlTitle").textContent = "Thanks for supporting TokenMon!";
+  for (const link of document.querySelectorAll("[data-os]")) {
+    if (donor) link.href += "&donated=" + donated;
+    if (link.dataset.os === platform) link.setAttribute("aria-current", "page");
   }
 
+  if (!Object.hasOwn(platforms, platform)) return;
+  const info = platforms[platform];
   const status = $("#dlStatus");
-  const fallback = $("#dlFallback");
+  const arch = $("#dlArch");
+  const options = $("#dlOptions");
+  const linux = platform === "linux";
 
-  const fail = (text) => {
-    status.textContent = text;
-    fallback.hidden = false;
-  };
+  function select(file) {
+    $("#dlFile").textContent = file.name;
+    $("#dlLink").href = file.url;
+    $("#dlAction").textContent = "Download " + file.label;
+  }
 
-  const store = {
-    get: (k) => { try { return window.sessionStorage.getItem(k); } catch (e) { return null; } },
-    set: (k, v) => { try { window.sessionStorage.setItem(k, v); } catch (e) { /* storage may be blocked */ } },
-  };
+  function show(files) {
+    const previous = options.querySelector(":checked")?.value;
+    const available = files.filter(file => !linux || file.arch === arch.value);
+    const selected = available.find(file => file.label === previous) || available[0];
+    options.replaceChildren();
+    for (const file of available) {
+      const row = document.createElement("label");
+      const radio = document.createElement("input");
+      radio.type = "radio";
+      radio.name = "package";
+      radio.value = file.label;
+      radio.checked = file === selected;
+      radio.addEventListener("change", () => select(file));
+      const text = document.createElement("span");
+      const detail = document.createElement("small");
+      detail.textContent = file.detail;
+      text.append(file.label, detail);
+      row.append(radio, text);
+      options.append(row);
+    }
+    select(selected);
+  }
 
-  const show = (asset) => {
-    $("#dlFile").textContent = asset.name;
-    $("#dlVersion").textContent = `${info.label}, version ${asset.version}`;
-    $("#dlLink").href = asset.url;
+  async function load() {
+    status.textContent = "Looking for the latest release…";
+    const response = await fetch(API, { headers: { Accept: "application/vnd.github+json" } });
+    if (!response.ok) throw new Error("GitHub API unavailable");
+    const files = window.TokenMonPickAsset.pickAssets(platform, await response.json());
+    if (!files.length) throw new Error("No matching packages");
+    if (linux) {
+      for (const option of arch.options) {
+        option.disabled = !files.some(file => file.arch === option.value);
+      }
+      if (arch.selectedOptions[0]?.disabled || !arch.value) arch.value = files[0].arch;
+      arch.addEventListener("change", () => show(files));
+      $("#dlCpu").hidden = false;
+    }
+    show(files);
+    status.textContent = `Version ${files[0].version} · ${info.label}`;
     $("#dlHint").textContent = info.hint;
     $("#dlCard").hidden = false;
-    status.textContent = "Your download is on its way.";
-    // Start on every fresh visit; skip only a reload or back/forward of a file that already started.
-    const nav = (window.performance && performance.getEntriesByType("navigation")[0]) || {};
-    const startedBefore = store.get(STARTED_KEY);
-    store.set(STARTED_KEY, asset.url);
-    if (!picker.shouldAutoStart(nav.type, startedBefore, asset.url)) return;
-    window.setTimeout(() => window.location.assign(asset.url), 600);
-  };
-
-  if (!info) {
-    fail("Pick a download from the home page and it will start here.");
-    return;
-  }
-  if (!picker) {
-    fail("Couldn't work out which file to download. You can get it from GitHub Releases.");
-    return;
   }
 
-  fetch(API, { headers: { Accept: "application/vnd.github+json" } })
-    .then((res) => {
-      if (!res.ok) throw new Error(`GitHub API ${res.status}`);
-      return res.json();
-    })
-    .then((releases) => {
-      const asset = picker.pickAsset(platform, releases);
-      if (asset) show(asset);
-      else fail("There isn't a published release for this platform yet. You can check GitHub Releases for the latest builds.");
-    })
-    .catch(() => fail("Couldn't reach GitHub to find the latest release. It may be rate limiting requests, so try again in a minute, or get the installer from GitHub Releases."));
-
+  load().catch(() => {
+    status.textContent = "Couldn’t load the packages for this platform. Try again or check GitHub Releases.";
+    $("#dlFallback").hidden = false;
+  });
 })();

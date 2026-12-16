@@ -1,65 +1,58 @@
-/* Chooses the installer to download for a platform from the GitHub releases API JSON.
- * Works in the browser (window.TokenMonPickAsset) and in node (module.exports). */
+/* Shared by the browser and the live release check. Only offer named distribution files. */
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory();
   else root.TokenMonPickAsset = factory();
 })(typeof self !== "undefined" ? self : this, function () {
   "use strict";
 
-  // tag: release tag pattern; asset: installer file name pattern. Both case-insensitive.
-  // min: the oldest release that may be offered. mac must not match -dSYM.zip or plain .zip, and
-  // the macOS pkg of releases before 1.15.0 is the retired Swift app, which is never offered.
-  var PLATFORMS = {
-    mac: { tag: /^v\d/i, asset: /^TokenMon-\d[^/]*\.pkg$/i, min: [1, 15, 0] },
-    windows: { tag: /^windows-v\d/i, asset: /^tokenmon-windows-\d[^/]*-x64\.msi$/i },
+  const PLATFORMS = {
+    mac: {
+      tag: /^v(\d+\.\d+\.\d+)$/i,
+      files: v => [
+        { name: `TokenMon-${v}.pkg`, label: "PKG installer", detail: "Install TokenMon in Applications." },
+        { name: `TokenMon-${v}.zip`, label: "ZIP archive", detail: "Unzip and drag TokenMon to Applications." },
+      ],
+    },
+    windows: {
+      tag: /^windows-v(\d+\.\d+\.\d+)$/i,
+      files: v => [
+        { name: `tokenmon-windows-${v}-x64.msi`, label: "MSI installer", detail: "Install for your user account and add a Start menu shortcut." },
+        { name: `tokenmon-windows-${v}-x64.zip`, label: "Portable ZIP", detail: "Extract the folder and run TokenMon.exe." },
+      ],
+    },
+    linux: {
+      tag: /^linux-v(\d+\.\d+\.\d+)$/i,
+      files: v => ["x86_64", "aarch64"].flatMap(arch => [
+        { arch, name: `tokenmon_${v}_${arch === "x86_64" ? "amd64" : "arm64"}.deb`, label: "DEB package", detail: "Ubuntu, Debian, Linux Mint and Pop!_OS" },
+        { arch, name: `tokenmon-${v}-1.${arch}.rpm`, label: "RPM package", detail: "Fedora, RHEL, Rocky Linux and AlmaLinux" },
+        { arch, name: `tokenmon-linux-${v}-${arch}.tar.gz`, label: "Tar.gz archive", detail: "For any supported distro. Extract and run install.sh." },
+      ]),
+    },
   };
 
-  function versionFrom(tag) {
-    return String(tag || "").replace(/^windows-/i, "").replace(/^v/i, "");
-  }
-
-  function atLeast(version, min) {
-    var parts = String(version).split(".");
-    for (var i = 0; i < 3; i++) {
-      var a = parseInt(parts[i], 10) || 0;
-      if (a !== min[i]) return a > min[i];
-    }
-    return true;
-  }
-
-  // Returns { name, url, version, tag } for the newest matching release, or null.
-  // The API lists releases newest first; that order is kept.
-  function pickAsset(platform, releases) {
-    var spec = Object.prototype.hasOwnProperty.call(PLATFORMS, platform) ? PLATFORMS[platform] : null;
-    if (!spec || !Array.isArray(releases)) return null;
-    for (var i = 0; i < releases.length; i++) {
-      var release = releases[i];
-      if (!release || release.draft || release.prerelease) continue;
-      if (!spec.tag.test(String(release.tag_name || ""))) continue;
-      if (spec.min && !atLeast(versionFrom(release.tag_name), spec.min)) continue;
-      var assets = Array.isArray(release.assets) ? release.assets : [];
-      for (var j = 0; j < assets.length; j++) {
-        var asset = assets[j];
-        if (asset && spec.asset.test(String(asset.name || "")) && asset.browser_download_url) {
-          return {
-            name: asset.name,
-            url: asset.browser_download_url,
-            version: versionFrom(release.tag_name),
-            tag: release.tag_name,
-          };
-        }
+  // Keep GitHub's release order. Never mix files from different versions.
+  function pickAssets(platform, releases) {
+    if (!Object.hasOwn(PLATFORMS, platform) || !Array.isArray(releases)) return [];
+    const spec = PLATFORMS[platform];
+    for (const release of releases) {
+      if (!release || release.draft || release.prerelease || !Array.isArray(release.assets)) continue;
+      const match = spec.tag.exec(release.tag_name);
+      if (!match) continue;
+      const version = match[1];
+      const [major, minor] = version.split(".").map(Number);
+      // Older macOS releases contain the retired Swift client.
+      if (platform === "mac" && (major < 1 || (major === 1 && minor < 15))) continue;
+      const choices = [];
+      for (const file of spec.files(version)) {
+        const asset = release.assets.find(a => a && typeof a.name === "string" &&
+          a.name.toLowerCase() === file.name.toLowerCase() &&
+          typeof a.browser_download_url === "string" && a.browser_download_url.startsWith("https://github.com/tokenmonitor/token_monitor/releases/download/"));
+        if (asset) choices.push({ ...file, name: asset.name, url: asset.browser_download_url, version, tag: release.tag_name });
       }
+      if (choices.length) return choices;
     }
-    return null;
+    return [];
   }
 
-  // Whether the download page should start the file now. A fresh visit (a link, the donation flow,
-  // typing the URL) always starts it; a reload or back/forward to a page whose file already started
-  // does not, so the file is not downloaded again.
-  function shouldAutoStart(navType, startedUrl, url) {
-    var revisit = navType === "reload" || navType === "back_forward";
-    return !(revisit && startedUrl === url);
-  }
-
-  return { pickAsset: pickAsset, shouldAutoStart: shouldAutoStart, PLATFORMS: PLATFORMS };
+  return { pickAssets, PLATFORMS };
 });

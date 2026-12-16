@@ -53,8 +53,8 @@
   const params = new URLSearchParams(window.location.search);
   if (params.has("thanks") && $("#tipThanks")) {
     const mode = params.get("mode") || store.get();
-    // The Stripe redirect is fixed per link, so the installer picked at the start of the flow was
-    // remembered here. Send the donor straight to it; the download page starts the file.
+    // The Stripe redirect is fixed per link, so the platform picked at the start of the flow was
+    // remembered here. Return to the installer chooser for that platform.
     const platform = donate && donate.pendingPlatform(pending.get(), Date.now());
     if (platform) {
       pending.clear();
@@ -73,7 +73,7 @@
     return;
   }
 
-  // Arriving from a Download button: offer to chip in, with the download one click away.
+  // Arriving from a Download button: offer to chip in, then continue to the installer chooser.
   const wanted = donate && donate.parsePlatform(params.get("download"));
   if (wanted) {
     pending.set(wanted);

@@ -62,7 +62,9 @@ test("parsePlatform accepts only the known platforms and maps the old macOS name
   assert.equal(d.parsePlatform("mac"), "mac");
   assert.equal(d.parsePlatform("mac-rust"), "mac");
   assert.equal(d.parsePlatform("mac-swift"), "mac");
-  assert.equal(d.parsePlatform("linux"), null);
+  assert.equal(d.parsePlatform("linux"), "linux");
+  assert.equal(d.parsePlatform("android"), null);
+  assert.equal(d.downloadUrl("linux", "once"), "download.html?platform=linux&donated=once");
   assert.equal(d.parsePlatform(null), null);
 });
 
@@ -76,6 +78,7 @@ test("downloadUrl builds the download page URL and adds the donor greeting only 
 test("pendingPlatform returns a fresh remembered platform", () => {
   const now = 1_000_000;
   assert.equal(d.pendingPlatform(JSON.stringify({ platform: "windows", at: now - 5000 }), now), "windows");
+  assert.equal(d.pendingPlatform(JSON.stringify({ platform: "linux", at: now - 5000 }), now), "linux");
 });
 
 test("pendingPlatform ignores stale, future, malformed, empty and unknown entries", () => {
