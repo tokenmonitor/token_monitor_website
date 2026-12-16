@@ -112,3 +112,11 @@ test("free and donor continuations reach the picker without a second ask", () =>
     }
   }
 });
+
+test("OS links continue without repeating the donation form even before download.js loads", () => {
+  const html = require("node:fs").readFileSync(require.resolve("../download.html"), "utf8");
+  for (const platform of d.PLATFORMS) {
+    const href = d.downloadUrl(platform).replace("download.html", "").replace("&", "&amp;");
+    assert.ok(html.includes(`href="${href}" data-os="${platform}"`));
+  }
+});
