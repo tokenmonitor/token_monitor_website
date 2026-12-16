@@ -61,6 +61,7 @@
       window.location.replace(donate.downloadUrl(platform, mode));
       return;
     }
+    if (donate) $("#tipThanksDownload").href = donate.downloadUrl("choose", mode);
     if (mode === "monthly") {
       $("#tipThanksTitle").innerHTML = "Thank you for<br><em>supporting monthly.</em>";
       $("#tipThanksLede").textContent =
@@ -75,11 +76,8 @@
 
   // Arriving from a Download button: offer to chip in, then continue to the installer chooser.
   const wanted = donate && donate.parsePlatform(params.get("download"));
-  if (wanted) {
-    pending.set(wanted);
-    $("#tipSkipLink").href = donate.downloadUrl(wanted);
-  }
   if (params.has("download") && $("#tipSkip")) {
+    if (donate) $("#tipSkipLink").href = donate.downloadUrl(wanted || "choose");
     $("main").classList.add("tip--download");
     // The page is already the download step: hide the header Download button so it can't send people elsewhere.
     const navActions = document.querySelector(".nav__actions");
@@ -150,6 +148,10 @@
         : "Payments aren't switched on yet. Please check back soon.");
       return;
     }
+    // Remember a destination only when leaving for checkout. Free downloads
+    // must not redirect a later, unrelated donation to the wrong platform.
+    if (wanted) pending.set(wanted);
+    else pending.clear();
     store.set(result.mode);
     window.location.assign(result.url);
   });

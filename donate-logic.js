@@ -71,11 +71,20 @@
     return PLATFORMS.indexOf(value) >= 0 ? value : null;
   }
 
-  // download.html URL for a platform; `donated` ("monthly" | "once") only changes the page's greeting.
+  // The app and shared links enter at download.html. Only the support form
+  // and subsequent package navigation should skip the ask. No storage needed.
+  function supportUrl(params) {
+    var mode = params.get("donated");
+    if (params.get("via") === "support" || mode === "monthly" || mode === "once") return null;
+    return "support.html?download=" + (parsePlatform(params.get("platform")) || "choose");
+  }
+
+  // Keep the selected OS when continuing for free or returning from Stripe.
   function downloadUrl(platform, donated) {
     var p = parsePlatform(platform);
-    if (!p) return null;
-    return "download.html?platform=" + p + (donated === "monthly" || donated === "once" ? "&donated=" + donated : "");
+    if (!p && platform !== "choose") return null;
+    var query = p ? "platform=" + p + "&" : "";
+    return "download.html?" + query + (donated === "monthly" || donated === "once" ? "donated=" + donated : "via=support");
   }
 
   // The platform remembered across the Stripe round trip, from its stored JSON, or null when absent,
@@ -88,5 +97,5 @@
     return parsePlatform(data.platform);
   }
 
-  return { PLATFORMS: PLATFORMS, parsePlatform: parsePlatform, downloadUrl: downloadUrl, pendingPlatform: pendingPlatform, MIN_AMOUNT: MIN_AMOUNT, MAX_AMOUNT: MAX_AMOUNT, parseAmount: parseAmount, formatAmount: formatAmount, resolveLink: resolveLink, buttonLabel: buttonLabel };
+  return { PLATFORMS: PLATFORMS, parsePlatform: parsePlatform, supportUrl: supportUrl, downloadUrl: downloadUrl, pendingPlatform: pendingPlatform, MIN_AMOUNT: MIN_AMOUNT, MAX_AMOUNT: MAX_AMOUNT, parseAmount: parseAmount, formatAmount: formatAmount, resolveLink: resolveLink, buttonLabel: buttonLabel };
 });

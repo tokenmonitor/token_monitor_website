@@ -19,13 +19,14 @@
 
   const $ = sel => document.querySelector(sel);
   const params = new URLSearchParams(location.search);
-  const raw = params.get("platform");
-  const platform = raw === "mac-swift" || raw === "mac-rust" ? "mac" : raw;
+  const donate = window.TokenMonDonate;
+  if (donate.supportUrl(params)) return;
+  const platform = donate.parsePlatform(params.get("platform"));
   const donated = params.get("donated");
   const donor = donated === "monthly" || donated === "once";
   if (donor) $("#dlTitle").textContent = "Thanks for supporting TokenMon!";
   for (const link of document.querySelectorAll("[data-os]")) {
-    if (donor) link.href += "&donated=" + donated;
+    link.href = donate.downloadUrl(link.dataset.os, donated);
     if (link.dataset.os === platform) link.setAttribute("aria-current", "page");
   }
 

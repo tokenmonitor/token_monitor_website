@@ -4,6 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Download TokenMon</title>
+  <script src="donate-logic.js?v=20261216"></script>
+  <script>
+    const supportPage = window.TokenMonDonate.supportUrl(new URLSearchParams(location.search));
+    if (supportPage) location.replace(supportPage);
+  </script>
   <meta name="description" content="Choose a TokenMon installer or archive for macOS, Windows or Linux.">
   <meta name="theme-color" content="#f7f6f3" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0d0d10" media="(prefers-color-scheme: dark)">
@@ -96,6 +101,6 @@
   </svg>
 
   <script src="pick-asset.js?v=20261215"></script>
-  <script src="download.js?v=20261215"></script>
+  <script src="download.js?v=20261216"></script>
 </body>
 </html>

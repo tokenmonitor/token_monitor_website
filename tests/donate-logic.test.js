@@ -69,9 +69,9 @@ test("parsePlatform accepts only the known platforms and maps the old macOS name
 });
 
 test("downloadUrl builds the download page URL and adds the donor greeting only for real modes", () => {
-  assert.equal(d.downloadUrl("windows"), "download.html?platform=windows");
+  assert.equal(d.downloadUrl("windows"), "download.html?platform=windows&via=support");
   assert.equal(d.downloadUrl("mac-swift", "monthly"), "download.html?platform=mac&donated=monthly");
-  assert.equal(d.downloadUrl("mac", "<script>"), "download.html?platform=mac");
+  assert.equal(d.downloadUrl("mac", "<script>"), "download.html?platform=mac&via=support");
   assert.equal(d.downloadUrl("bogus"), null);
 });
 
@@ -89,4 +89,26 @@ test("pendingPlatform ignores stale, future, malformed, empty and unknown entrie
   assert.equal(d.pendingPlatform("not json", now), null);
   assert.equal(d.pendingPlatform(null, now), null);
   assert.equal(d.pendingPlatform(JSON.stringify({ platform: "evil", at: now }), now), null);
+});
+
+test("fresh update and direct download links show the support form first", () => {
+  for (const platform of d.PLATFORMS) {
+    assert.equal(d.supportUrl(new URLSearchParams({platform})), "support.html?download=" + platform);
+  }
+  assert.equal(d.supportUrl(new URLSearchParams("platform=mac-rust")), "support.html?download=mac");
+  assert.equal(d.supportUrl(new URLSearchParams("platform=mac-swift")), "support.html?download=mac");
+  assert.equal(d.supportUrl(new URLSearchParams()), "support.html?download=choose");
+  assert.equal(d.supportUrl(new URLSearchParams("platform=bogus&donated=no")), "support.html?download=choose");
+});
+
+test("free and donor continuations reach the picker without a second ask", () => {
+  for (const platform of [...d.PLATFORMS, "choose"]) {
+    for (const mode of [undefined, "once", "monthly"]) {
+      const url = new URL(d.downloadUrl(platform, mode), "https://tokenmon.xyz");
+      assert.equal(url.pathname, "/download.html");
+      assert.equal(url.searchParams.get("platform"), platform === "choose" ? null : platform);
+      assert.equal(url.searchParams.get("donated"), mode || null);
+      assert.equal(d.supportUrl(url.searchParams), null);
+    }
+  }
 });
