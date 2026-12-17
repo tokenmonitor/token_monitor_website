@@ -51,4 +51,5 @@ jobs:
           set -eu
           npx --yes wrangler@4.173.1 d1 migrations apply DB --remote
           npx --yes wrangler@4.173.1 deploy
-          curl --fail --retry 4 https://tokenmon.xyz/leaderboard | grep -F 'Last seven complete days'
+          curl --fail --retry 4 https://tokenmon.xyz/api/v1/stats | python3 -c 'import json,sys; assert isinstance(json.load(sys.stdin),list)'
+          curl --fail --retry 4 https://tokenmon.xyz/leaderboard/weekly | grep -F 'Weekly model totals'

@@ -60,9 +60,16 @@ fn replay_and_rollup() {
         (name.as_str(), n.as_str()),
         ("2026-12-07 · cursor / composer", "16")
     );
-    let sql = RANKINGS.replace("'now'", "'2026-12-14'");
+    db.execute_batch(include_str!("../migrations/0002_profiles.sql"))
+        .unwrap();
+    let sql = STANDINGS.replace("'now'", "'2026-12-14'");
     assert_eq!(
-        db.query_row(&sql, [], |r| r.get::<_, String>(1)).unwrap(),
+        db.query_row(
+            &format!("SELECT value FROM ({sql}) WHERE metric='tokens' AND id='a'"),
+            [""],
+            |r| r.get::<_, String>(0)
+        )
+        .unwrap(),
         "12"
     );
 }
@@ -80,4 +87,49 @@ fn public_output() {
     assert!(html.contains("&lt;x&gt;"));
     assert!(!html.contains("<x>"));
     assert!(page("Top", &[]).contains("No reports"));
+}
+
+#[test]
+fn profile_authentication() {
+    let key = SigningKey::from_bytes(&[42; 32]);
+    let now = NOW * 1000;
+    for nickname in ["", "a_b-9", "<script>", "a b", "1234567890123456789012345"] {
+        let body =
+            serde_json::to_vec(&serde_json::json!({"nickname":nickname,"changed_ms":now})).unwrap();
+        let (pk, other) = signed(&body);
+        let sig = hex::encode(key.sign(&[PROFILE_DOMAIN, &body].concat()).to_bytes());
+        assert_eq!(
+            verify_profile(&body, &pk, &sig, now).is_some(),
+            matches!(nickname, "" | "a_b-9")
+        );
+        assert!(verify_profile(&body, &pk, &other, now).is_none());
+        assert!(verify_profile(&body, &pk, &sig, now + 300001).is_none());
+        assert!(verify_profile(&[body.as_slice(), b" "].concat(), &pk, &sig, now).is_none());
+    }
+}
+
+#[test]
+fn full_cohort_and_profile_retries() {
+    let db = Connection::open_in_memory().unwrap();
+    db.execute_batch(include_str!("../migrations/0001_usage.sql"))
+        .unwrap();
+    db.execute_batch(include_str!("../migrations/0002_profiles.sql"))
+        .unwrap();
+    for i in 1..=102 {
+        db.execute(
+            "INSERT INTO usage VALUES(?1,'2026-12-13','a','b',?2)",
+            (format!("{i:016x}"), i),
+        )
+        .unwrap();
+    }
+    let me = "0000000000000001";
+    for (name, t) in [("fern", 1), ("", 3), ("late", 2)] {
+        db.execute(PROFILE, (me, name, t)).unwrap();
+    }
+    db.execute_batch("INSERT INTO usage VALUES ('outside','2026-12-14','a','b',1000),('outside','2026-12-06','a','b',1000)").unwrap();
+    let sql = STANDINGS.replace("'now'", "'2026-12-14'");
+    for (metric, rank) in [("tokens", 102), ("peak", 102), ("days", 1)] {
+        let row:(String,i32,i32,i32)=db.query_row(&format!("SELECT nickname,place,below,participants FROM ({sql}) WHERE id=?1 AND metric=?2"),[me,metric],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?))).unwrap();
+        assert_eq!(row, (String::new(), rank, 0, 102));
+    }
 }

@@ -1,12 +1,41 @@
-use super::{Entry, INGEST, Job, LIMIT, MODELS, RANKINGS, WEEKLY, page, verify};
+use super::{
+    Entry, INGEST, Job, LIMIT, MODELS, PROFILE, STANDINGS, Standing, WEEKLY, page, verify,
+    verify_profile,
+};
 use worker::*;
 
 #[event(fetch)]
 async fn fetch(mut req: Request, env: Env, _: Context) -> Result<Response> {
     let path = req.path();
+    let ip = req.headers().get("CF-Connecting-IP")?.unwrap_or_default();
+    if !env.rate_limiter("IP_LIMIT")?.limit(ip).await?.success {
+        return Response::error("Slow down", 429);
+    }
+    if req.method() == Method::Get && path == "/api/v1/stats" {
+        let id = req
+            .url()?
+            .query_pairs()
+            .find(|(k, _)| k == "me")
+            .map(|(_, v)| v.into_owned())
+            .unwrap_or_default();
+        if !id.is_empty() && (id.len() != 16 || !id.bytes().all(|c| c.is_ascii_hexdigit())) {
+            return Response::error("Invalid public ID", 400);
+        }
+        let rows = env
+            .d1("DB")?
+            .prepare(STANDINGS)
+            .bind(&[id.to_ascii_lowercase().into()])?
+            .all()
+            .await?
+            .results::<Standing>()?;
+        let mut response = Response::from_json(&rows)?;
+        response
+            .headers_mut()
+            .set("Cache-Control", "private, no-store")?;
+        return Ok(response);
+    }
     if req.method() == Method::Get {
         let (sql, title) = match path.as_str() {
-            "/leaderboard" | "/leaderboard/" => (RANKINGS, "Last seven complete days"),
             "/leaderboard/weekly" => (MODELS, "Weekly model totals by week starting Monday"),
             _ => return Response::error("Not found", 404),
         };
@@ -17,14 +46,11 @@ async fn fetch(mut req: Request, env: Env, _: Context) -> Result<Response> {
             .set("Cache-Control", "public, max-age=300")?;
         return Ok(response);
     }
-    if req.method() != Method::Post || path != "/api/v1/stats" {
+    let profile = path == "/api/v1/stats/profile";
+    if req.method() != Method::Post || (!profile && path != "/api/v1/stats") {
         return Response::error("Not found", 404);
     }
     let headers = req.headers();
-    let ip = headers.get("CF-Connecting-IP")?.unwrap_or_default();
-    if !env.rate_limiter("IP_LIMIT")?.limit(ip).await?.success {
-        return Response::error("Slow down", 429);
-    }
     let Some(size) = headers
         .get("Content-Length")?
         .and_then(|n| n.parse::<usize>().ok())
@@ -37,8 +63,13 @@ async fn fetch(mut req: Request, env: Env, _: Context) -> Result<Response> {
     let public = headers.get("X-TokenMon-Key")?.unwrap_or_default();
     let signature = headers.get("X-TokenMon-Signature")?.unwrap_or_default();
     let body = req.bytes().await?;
-    let now = (Date::now().as_millis() / 1000) as i64;
-    let Some(job) = verify(&body, &public, &signature, now) else {
+    let now = Date::now().as_millis() as i64;
+    let job = if profile {
+        verify_profile(&body, &public, &signature, now)
+    } else {
+        verify(&body, &public, &signature, now / 1000)
+    };
+    let Some(job) = job else {
         return Response::error("Invalid submission", 400);
     };
     if !env
@@ -67,6 +98,15 @@ async fn consume(batch: MessageBatch<Job>, env: Env, _: Context) -> Result<()> {
                 installation.as_str().into(),
                 day.as_str().into(),
                 serde_json::to_string(rows)?.into(),
+            ])?,
+            Job::Profile {
+                installation,
+                nickname,
+                changed_ms,
+            } => db.prepare(PROFILE).bind(&[
+                installation.as_str().into(),
+                nickname.as_str().into(),
+                changed_ms.to_string().into(),
             ])?,
             Job::Rollup { monday } => db.prepare(WEEKLY).bind(&[monday.as_str().into()])?,
         });

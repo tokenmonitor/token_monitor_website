@@ -4,7 +4,7 @@ The website repository owns the Rust Worker, schema, report pages and deployment
 
 ## Data path
 
-1. Only after opt-in, a desktop installation sends cumulative UTC counts for a completed day to POST /api/v1/stats. Each report carries an Ed25519 signature, public key, Unix timestamp, version, platform and up to 64 provider/model counts. No user-supplied display names in v1. The key is a persistent pseudonym. Anyone can correlate its public totals. Never send prompts, account identifiers, paths, project names or credentials.
+1. Only after opt-in, a desktop installation sends cumulative UTC counts for a completed day to POST /api/v1/stats. Each report carries an Ed25519 signature, public key, Unix timestamp, version, platform and up to 64 provider/model counts. Nicknames are optional and signed separately. The key is a persistent pseudonym. Anyone can correlate its public totals. Never send prompts, account identifiers, paths, project names or credentials.
 2. The Rust Worker verifies size, signature, freshness and schema. Per-IP and per-key rate limits protect ingestion. Only validated fields go on Cloudflare Queues. A 202 means the queue accepted the report. It does not guarantee database commit.
 3. One consumer (max_concurrency = 1) executes a transactional batch of prepared SQLite statements on Cloudflare D1. HTTP handlers never write to SQLite. Delivery can repeat or arrive out of order. The primary key is (installation, UTC day, provider, model). Keep the largest cumulative count, never increment on receipt. A duplicate within the timestamp window therefore cannot change totals. Failed batches retry and exhausted messages go to a dead-letter queue.
 4. Public read routes show rankings by installation and aggregate provider/model usage. A scheduled event enqueues a weekly rollup through the same writer. Weeks start Monday UTC. Treat results as self-reported. Signatures authenticate the installation, not the usage. A single user may create many identities and reported sources may overlap.
@@ -23,7 +23,11 @@ Send UTF-8 JSON with Content-Length, no compression and at most 16 KiB. X-TokenM
 
     {"sent_at":1797292800,"day":"2026-12-13","platform":"linux","version":"1.16.0","rows":[{"provider":"cursor","model":"composer","tokens":42}]}
 
-GET /leaderboard ranks public key prefixes across the previous seven complete days. GET /leaderboard/weekly shows the latest completed week with data. Daily cron refreshes five complete Monday weeks to include late submissions. Model labels and platform are self-reported. The server discards platform and version after validation.
+Pages serves /leaderboard. Use /leaderboard?preview for local sample data. GET /api/v1/stats returns the top 100 for total tokens, busiest day and active days across seven complete UTC days. Optional ?me= followed by the first 16 hex digits of the public key includes that ID even below the cutoff. IDs are public, not authentication. Ties share rank. Divide the count strictly below by the number of other participants for percentile, undefined for a single ID.
+
+POST /api/v1/stats/profile uses the same headers with a separate tokenmon.xyz/v1/profile domain followed by a zero byte and exact JSON bytes. Send changed_ms (Unix milliseconds within five minutes) and nickname (0–24 ASCII letters, digits, hyphens or underscores). Names are nonunique. An empty nickname removes the association. Keep the latest timestamp per full key even on removal to prevent stale queue retries. The app passes public key, signature and hex body in a URL fragment for review. The page strips the fragment and submits only after confirmation. 202 means queued. No private key crosses this boundary.
+
+ GET /leaderboard/weekly shows the latest completed week with data. Daily cron refreshes five complete Monday weeks to include late submissions. Model labels and platform are self-reported. The server discards platform and version after validation.
 
 ## Provision once
 

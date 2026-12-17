@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex">
+  <title>Community leaderboard · TokenMon</title>
+  <link rel="icon" href="/assets/favicon.svg">
+  <link rel="stylesheet" href="/styles.css?v=board1">
+  <link rel="stylesheet" href="/leaderboard.css?v=1">
+  <script src="/leaderboard.js?v=1" defer></script>
+</head>
+<body>
+  <header class="top"><a class="brand" href="/"><img src="/assets/app-icon.png" alt="" width="32" height="32">TokenMon</a>
+    <a class="btn btn--ghost btn--small" href="/#install">Get TokenMon</a>
+  </header>
+  <main>
+    <div class="heading"><h1>Leaderboard</h1><span id="badge">Connecting…</span></div>
+    <p id="dates"></p>
+    <p id="notice" role="status">Checking for reports…</p>
+    <section id="review" hidden>
+      <h2>Review public nickname</h2>
+      <p id="change"></p>
+      <p>Anyone can link this name to your public usage. Changing it later won’t erase copies others may have saved.</p>
+      <button id="confirm" class="btn btn--primary btn--small">Confirm change</button>
+      <a class="btn btn--ghost btn--small" href="/leaderboard">Cancel</a>
+      <p id="result" role="status"></p>
+    </section>
+    <section id="comparison" hidden aria-label="Weekly comparison">
+      <div class="identity">
+        <div id="avatar"></div>
+        <div><h2 id="name"></h2><code id="key"></code></div>
+        <button class="btn btn--ghost btn--small" id="edit" aria-expanded="false" aria-controls="editor">Try a nickname</button>
+      </div>
+      <form id="editor" hidden>
+        <label for="nickname">Public nickname</label>
+        <div class="actions">
+          <input id="nickname" maxlength="24" pattern="[a-zA-Z0-9_\-]{1,24}" autocomplete="off" placeholder="e.g. night_owl" required>
+          <button class="btn btn--primary btn--small">Preview name</button>
+          <button id="clear" type="button" class="btn btn--ghost btn--small">Use ID only</button>
+        </div>
+        <p>Use up to 24 letters (A–Z), numbers, underscores or hyphens. This preview lasts until you reload the page.</p>
+        <p>Only TokenMon can sign a change for your ID. Never enter a private key or backup on this site.</p>
+      </form>
+      <div id="metrics" role="group" aria-label="Rank by"></div>
+      <p id="insight" aria-live="polite"></p>
+    </section>
+    <section id="board" hidden>
+      <div class="heading"><h2 id="title">Weekly standings</h2><button id="find" class="btn btn--ghost btn--small">Find my row</button></div>
+      <table>
+        <thead><tr><th>Rank</th><th>Public ID or nickname</th><th id="unit"></th><th>Percentile</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <div id="pages"><button id="back">← Previous</button><span id="page"></span><button id="next">Next →</button></div>
+    </section>
+    <details><summary>How do I compare my usage?</summary>
+      <p>In TokenMon, open Settings → Data. Sharing is optional and starts with the next full UTC day after you enable it. Once a complete day has been reported, open the leaderboard from the app to find your public ID.</p>
+      <p>In builds with nickname support, enter a name there and review the signed change here. An empty name restores your ID. Names can repeat, so check the ID. Your private key stays in the app.</p>
+    </details>
+    <details><summary>How are places and percentiles calculated?</summary>
+      <p>Each public key with usage in the last seven complete UTC days counts once. We add all reported tokens, take the largest daily total for busiest day, and count dates with usage for active days. Equal values share rank.</p>
+      <p>Percentile is the percentage of other reporting IDs with a strictly lower value. A single participant has no percentile. We calculate it before selecting the top 100.</p>
+      <p>Counts are self-reported. Signatures verify the key that submitted a report. They don’t prove usage, productivity or a unique person.</p>
+    </details>
+    <footer><a href="/#privacy">Privacy</a><a id="weekly" hidden href="/leaderboard/weekly">Weekly model totals</a><a href="/support">Support TokenMon</a></footer>
+  </main>
+</body>
+</html>

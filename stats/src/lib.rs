@@ -9,7 +9,30 @@ mod edge;
 
 pub const INGEST: &str = include_str!("ingest.sql");
 pub const WEEKLY: &str = include_str!("weekly.sql");
-pub const RANKINGS: &str = "SELECT substr(installation,1,16) AS label, CAST(sum(tokens) AS TEXT) AS tokens FROM usage WHERE day >= date('now','-7 days') AND day < date('now') GROUP BY installation ORDER BY sum(tokens) DESC, installation LIMIT 100";
+pub const STANDINGS: &str = include_str!("standings.sql");
+pub const PROFILE: &str = "INSERT INTO profiles(installation,nickname,changed_ms) VALUES (?1,?2,?3)
+ON CONFLICT(installation) DO UPDATE SET nickname=excluded.nickname,changed_ms=excluded.changed_ms
+WHERE excluded.changed_ms > profiles.changed_ms";
+pub const PROFILE_DOMAIN: &[u8] = b"tokenmon.xyz/v1/profile\0";
+
+#[derive(Deserialize, Serialize)]
+pub struct Standing {
+    pub id: String,
+    pub nickname: String,
+    pub metric: String,
+    pub value: String,
+    pub place: u32,
+    pub below: u32,
+    pub participants: u32,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Profile {
+    changed_ms: i64,
+    nickname: String,
+}
+
 pub const MODELS: &str = "SELECT week || ' · ' || provider || ' / ' || model AS label, CAST(tokens AS TEXT) AS tokens FROM weekly WHERE week=(SELECT max(week) FROM weekly) ORDER BY weekly.tokens DESC, label LIMIT 100";
 pub const DOMAIN: &[u8] = b"tokenmon.xyz/v1/stats\0";
 pub const LIMIT: usize = 16384;
@@ -40,12 +63,17 @@ pub enum Job {
         day: String,
         rows: Vec<Row>,
     },
+    Profile {
+        installation: String,
+        nickname: String,
+        changed_ms: i64,
+    },
     Rollup {
         monday: String,
     },
 }
 
-pub fn verify(body: &[u8], public: &str, signature: &str, now: i64) -> Option<Job> {
+fn authenticate(domain: &[u8], body: &[u8], public: &str, signature: &str) -> Option<String> {
     if body.len() > LIMIT || public.len() != 64 || signature.len() != 128 {
         return None;
     }
@@ -53,7 +81,35 @@ pub fn verify(body: &[u8], public: &str, signature: &str, now: i64) -> Option<Jo
     hex::decode_to_slice(public, &mut bytes).ok()?;
     let key = VerifyingKey::from_bytes(&bytes).ok()?;
     let sig = Signature::from_slice(&hex::decode(signature).ok()?).ok()?;
-    key.verify_strict(&[DOMAIN, body].concat(), &sig).ok()?;
+    key.verify_strict(&[domain, body].concat(), &sig).ok()?;
+    Some(hex::encode(bytes))
+}
+
+/// Only the holder of the signing key can name or clear this identity.
+/// The empty string explicitly removes the public nickname.
+pub fn verify_profile(body: &[u8], public: &str, signature: &str, now_ms: i64) -> Option<Job> {
+    let installation = authenticate(PROFILE_DOMAIN, body, public, signature)?;
+    let Profile {
+        nickname,
+        changed_ms,
+    } = serde_json::from_slice(body).ok()?;
+    if changed_ms.abs_diff(now_ms) > 300_000
+        || nickname.len() > 24
+        || !nickname
+            .bytes()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'-' | b'_'))
+    {
+        return None;
+    }
+    Some(Job::Profile {
+        installation,
+        nickname,
+        changed_ms,
+    })
+}
+
+pub fn verify(body: &[u8], public: &str, signature: &str, now: i64) -> Option<Job> {
+    let installation = authenticate(DOMAIN, body, public, signature)?;
     let data: Submission = serde_json::from_slice(body).ok()?;
     let day = data.day.parse::<NaiveDate>().ok()?;
     let age = (DateTime::from_timestamp(now, 0)?.date_naive() - day).num_days();
@@ -86,7 +142,7 @@ pub fn verify(body: &[u8], public: &str, signature: &str, now: i64) -> Option<Jo
         }
     }
     Some(Job::Usage {
-        installation: hex::encode(bytes),
+        installation,
         day: data.day,
         rows: data.rows,
     })
