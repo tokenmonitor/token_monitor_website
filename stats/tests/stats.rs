@@ -33,7 +33,12 @@ fn authentication() {
         assert!(verify(&body, &pk, &s, NOW).is_none());
     }
     payload["rows"][0]["model"] = "safe".into();
-    for (date, valid) in [("2026-12-15", true), ("2026-12-16", false)] {
+    for (date, valid) in [
+        ("2026-12-15", true),
+        ("2026-12-16", false),
+        ("2024-01-01", true),
+        ("1969-12-31", false),
+    ] {
         payload["day"] = date.into();
         let body = serde_json::to_vec(&payload).unwrap();
         let (public, signature) = signed(&body);
@@ -85,7 +90,7 @@ fn replay_and_rollup() {
     assert_eq!(
         db.query_row(
             &format!("SELECT value FROM ({sql}) WHERE metric='tokens' AND id='a'"),
-            [""],
+            ["", "week"],
             |r| r.get::<_, String>(0)
         )
         .unwrap(),
@@ -147,8 +152,25 @@ fn full_cohort_and_profile_retries() {
     }
     db.execute_batch("INSERT INTO usage VALUES ('outside','2026-12-15','a','b',1000),('outside','2026-12-07','a','b',1000)").unwrap();
     let sql = STANDINGS.replace("'now'", "'2026-12-14'");
+    for _ in 0..2 {
+        db.execute(HISTORICAL_WEEK, ["2026-12-07"]).unwrap();
+    }
+    let sum: i64 = db
+        .query_row("SELECT sum(tokens) FROM weekly", [], |r| r.get(0))
+        .unwrap();
+    assert_eq!(sum, 1000 + 102 * 103 / 2);
+    let all: (String, i32) = db
+        .query_row(
+            &format!(
+                "SELECT value,participants FROM ({sql}) WHERE metric='tokens' AND id='outside'"
+            ),
+            ["", "all"],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )
+        .unwrap();
+    assert_eq!(all, ("1000".into(), 103));
     for (metric, rank) in [("tokens", 102), ("peak", 102), ("days", 1)] {
-        let row:(String,i32,i32,i32)=db.query_row(&format!("SELECT nickname,place,below,participants FROM ({sql}) WHERE id=?1 AND metric=?2"),[me,metric],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?))).unwrap();
+        let row:(String,i32,i32,i32)=db.query_row(&format!("SELECT nickname,place,below,participants FROM ({sql}) WHERE id=?1 AND metric=?3"),[me,"week",metric],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?))).unwrap();
         assert_eq!(row, (String::new(), rank, 0, 102));
     }
 }

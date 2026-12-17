@@ -9,7 +9,7 @@
   <link rel="icon" href="/assets/favicon.svg">
   <link rel="stylesheet" href="/styles.css?v=board1">
   <link rel="stylesheet" href="/leaderboard.css?v=1">
-  <script src="/leaderboard.js?v=3" defer></script>
+  <script src="/leaderboard.js?v=4" defer></script>
 </head>
 <body>
   <header class="top"><a class="brand" href="/"><img src="/assets/app-icon.png" alt="" width="32" height="32">TokenMon</a>
@@ -17,7 +17,7 @@
   </header>
   <main>
     <div class="heading"><h1>Leaderboard</h1><span id="badge">Connecting…</span></div>
-    <p id="dates"></p>
+    <div class="actions"><p id="dates"></p><a class="btn btn--ghost btn--small" id="period" hidden></a></div>
     <p id="notice" role="status">Checking for reports…</p>
     <section id="profile" hidden>
       <button class="btn btn--ghost btn--small" id="edit" aria-expanded="false" aria-controls="editor">Set my nickname</button>
@@ -54,7 +54,7 @@
       <p>In Settings → Data, enter a public nickname and choose Review, or leave the field empty and choose Clear. Once you confirm, TokenMon signs the request and sends it directly. Anyone can associate a published name with your usage. Names can repeat, so check the ID. Your private key stays in the app.</p>
     </details>
     <details><summary>How are places and percentiles calculated?</summary>
-      <p>Each public key with usage in the last seven UTC days, including today, counts once. We add all reported tokens, take the largest daily total for busiest day, and count dates with usage for active days. Equal values share rank.</p>
+      <p>Each public key with usage in the selected period counts once. All time includes all reported UTC dates. Last 7 days includes today. We add all reported tokens, take the largest daily total for busiest day, and count dates with usage for active days. Equal values share rank.</p>
       <p>Percentile is the percentage of other reporting IDs with a strictly lower value. A single participant has no percentile. We calculate it before selecting the top 100.</p>
       <p>Counts are self-reported. Signatures verify the key that submitted a report. They don’t prove usage, productivity or a unique person.</p>
     </details>

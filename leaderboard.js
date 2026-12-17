@@ -165,27 +165,37 @@ async function init() {
     get("notice").textContent="This link is obsolete. To change your public nickname, use Settings → Data in the latest TokenMon.";
     return;
   }
+  const all=new URLSearchParams(location.search).get("period")==="all";
   const end=new Date();
 
   const start=new Date(end);
   start.setUTCDate(end.getUTCDate()-6);
   const fmt=new Intl.DateTimeFormat("en",{month:"short",day:"numeric",year:"numeric",timeZone:"UTC"});
   get("dates").textContent=fmt.formatRange(start,end)+" · Last 7 days including today · UTC";
-  sample=!personal && new URLSearchParams(location.search).has("preview");
+  if(all)get("dates").textContent="All reported days · UTC";
+  sample=!personal && !all && new URLSearchParams(location.search).has("preview");
   if (!sample) {
     try {
-      const res=await fetch("/api/v1/stats"+(me ? "?me="+me : ""),{credentials:"omit",redirect:"error",signal:AbortSignal.timeout(9000)});
+      const params=new URLSearchParams();
+      if(me)params.set("me",me);
+      if(all)params.set("period","all");
+      const res=await fetch("/api/v1/stats"+(params.size ? "?"+params : ""),{credentials:"omit",redirect:"error",signal:AbortSignal.timeout(9000)});
       if(!res.ok || !res.headers.get("content-type")?.includes("application/json")) throw Error();
+      const toggle=get("period");
+      toggle.textContent=all?"Last 7 days":"All time";
+      toggle.href="/leaderboard"+(all?"":"?period=all")+location.hash;
+      toggle.hidden=!all && !res.headers.has("X-TokenMon-Period");
+      if(all && res.headers.get("X-TokenMon-Period")!=="all")throw Error();
       const rows=await res.json();
       if(!Array.isArray(rows)) throw Error();
       data=rows;
       get("weekly").hidden=false;
       get("badge").textContent="Public reports";
-      get("notice").textContent=!data.length ? "No reports for this week yet." :
-        me && !mine(metric) ? "No reports for your ID this week. Showing public standings." :
+      get("notice").textContent=!data.length ? (all?"No reports yet.":"No reports for this week yet.") :
+        me && !mine(metric) ? "No reports for your ID in this period. Showing public standings." :
         "Opt-in reports · Top 100 per metric"+(me ? " and your place" : "");
     } catch {
-      if (personal) {
+      if (personal || all) {
         get("badge").textContent="Offline";
         get("notice").textContent="Live standings are unavailable. Check back later.";
         get("notice").append(" ",Object.assign(node("a","Explore sample data"),{href:"/leaderboard?preview"}));

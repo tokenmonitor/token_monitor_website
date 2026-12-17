@@ -7,6 +7,9 @@ use std::collections::BTreeSet;
 #[cfg(target_arch = "wasm32")]
 mod edge;
 
+pub const HISTORICAL_WEEK: &str = "INSERT INTO weekly(week,provider,model,tokens)
+SELECT ?1,provider,model,sum(tokens) FROM usage WHERE day>=?1 AND day<date(?1,'+7 days')
+GROUP BY provider,model ON CONFLICT(week,provider,model) DO UPDATE SET tokens=excluded.tokens";
 pub const INGEST: &str = include_str!("ingest.sql");
 pub const WEEKLY: &str = include_str!("weekly.sql");
 pub const STANDINGS: &str = include_str!("standings.sql");
@@ -112,9 +115,10 @@ pub fn verify(body: &[u8], public: &str, signature: &str, now: i64) -> Option<Jo
     let installation = authenticate(DOMAIN, body, public, signature)?;
     let data: Submission = serde_json::from_slice(body).ok()?;
     let day = data.day.parse::<NaiveDate>().ok()?;
-    let age = (DateTime::from_timestamp(now, 0)?.date_naive() - day).num_days();
+    let today = DateTime::from_timestamp(now, 0)?.date_naive();
     if data.sent_at.abs_diff(now) > 300
-        || !(0..=28).contains(&age)
+        || day > today
+        || day < NaiveDate::from_ymd_opt(1970, 1, 1)?
         || day.to_string() != data.day
         || !matches!(data.platform.as_str(), "macos" | "linux" | "windows")
         || data.version.len() > 32

@@ -19,7 +19,7 @@ Use provider-approved model identifiers or a generic category for unknown/custom
 
 ## Wire format
 
-Send UTF-8 JSON with Content-Length, no compression and at most 16 KiB. X-TokenMon-Key holds 32 hex-encoded public-key bytes. X-TokenMon-Signature holds the 64-byte hex Ed25519 signature over the ASCII string tokenmon.xyz/v1/stats followed by a zero byte and the exact body bytes. Clocks may differ by five minutes. Each body covers today or one of the previous 28 UTC days. Use separate requests for additional days or groups of up to 64 distinct provider/model pairs.
+Send UTF-8 JSON with Content-Length, no compression and at most 16 KiB. X-TokenMon-Key holds 32 hex-encoded public-key bytes. X-TokenMon-Signature holds the 64-byte hex Ed25519 signature over the ASCII string tokenmon.xyz/v1/stats followed by a zero byte and the exact body bytes. Clocks may differ by five minutes. Each body covers a UTC date from 1970-01-01 through today. A historical submission must still carry a fresh signature and timestamp. Use separate requests for additional days or groups of up to 64 distinct provider/model pairs.
 
     {"sent_at":1797292800,"day":"2026-12-13","platform":"linux","version":"1.16.0","rows":[{"provider":"cursor","model":"composer","tokens":42}]}
 
@@ -27,7 +27,7 @@ Pages serves /leaderboard. Use /leaderboard?preview for local sample data. GET /
 
 POST /api/v1/stats/profile uses the same headers with a separate tokenmon.xyz/v1/profile domain followed by a zero byte and exact JSON bytes. Send changed_ms (Unix milliseconds within five minutes) and nickname (0–24 ASCII letters, digits, hyphens or underscores). Names are nonunique. An empty nickname removes the association. Keep the latest timestamp per full key even on removal to prevent stale queue retries. After confirmation in Settings, the app signs and sends a direct HTTPS POST without following redirects. The website can propose a public name via an explicit POST to http://127.0.0.1:47292/nickname with X-TokenMon-Nickname set to name= followed by the nickname. Only while sharing is enabled, TokenMon accepts the exact site origin and local Host, asks for confirmation for the current key, then signs and submits directly. The browser receives a status only. Sample mode never contacts the app. No signature or change payload belongs in a URL. 202 means queued. No private key crosses this boundary.
 
- GET /leaderboard/weekly shows the latest completed week with data. Daily cron refreshes five complete Monday weeks to include late submissions. Model labels and platform are self-reported. The server discards platform and version after validation.
+ GET /leaderboard/weekly shows the latest completed week with data. Daily cron refreshes five complete Monday weeks to include late submissions. The queue consumer also recomputes older affected weeks on historical uploads. GET /api/v1/stats?period=all ranks all reported days. The default remains the last seven UTC days. Model labels and platform are self-reported. The server discards platform and version after validation.
 
 Clients check for changes every 60 minutes by default, or every 30 or 15 minutes. The first eligible date is the next UTC day after consent. Use the largest cumulative observation per installation, date, provider and model. Refresh standings with partial data for today. Keep the weekly cron on completed weeks.
 
