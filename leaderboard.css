@@ -13,7 +13,7 @@ button, summary { cursor: pointer; }
 button:disabled { opacity: .38; cursor: default; }
 #badge, .tag { border: 1px solid var(--line-2); background: var(--bg-2); border-radius: 30px; font-size: 12px; padding: 4px 12px; font-weight: 600; }
 #notice { margin: 16px 0; }
-#comparison, #review, #board { margin: 20px 0; background: var(--surface); border: 1px solid var(--line); border-radius: 22px; box-shadow: var(--shadow); padding: clamp(14px,3vw,28px); }
+#comparison, #board { margin: 20px 0; background: var(--surface); border: 1px solid var(--line); border-radius: 22px; box-shadow: var(--shadow); padding: clamp(14px,3vw,28px); }
 #edit, #find { margin-left: auto; }
 #editor { margin-top: 18px; padding: 18px 0 0; border-top: 1px solid var(--line); font-size: 14px; }
 .actions { margin: 8px 0; gap: 8px; }

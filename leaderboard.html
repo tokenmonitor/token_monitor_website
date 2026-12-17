@@ -9,7 +9,7 @@
   <link rel="icon" href="/assets/favicon.svg">
   <link rel="stylesheet" href="/styles.css?v=board1">
   <link rel="stylesheet" href="/leaderboard.css?v=1">
-  <script src="/leaderboard.js?v=1" defer></script>
+  <script src="/leaderboard.js?v=2" defer></script>
 </head>
 <body>
   <header class="top"><a class="brand" href="/"><img src="/assets/app-icon.png" alt="" width="32" height="32">TokenMon</a>
@@ -19,14 +19,6 @@
     <div class="heading"><h1>Leaderboard</h1><span id="badge">Connecting…</span></div>
     <p id="dates"></p>
     <p id="notice" role="status">Checking for reports…</p>
-    <section id="review" hidden>
-      <h2>Review public nickname</h2>
-      <p id="change"></p>
-      <p>Anyone can link this name to your public usage. Changing it later won’t erase copies others may have saved.</p>
-      <button id="confirm" class="btn btn--primary btn--small">Confirm change</button>
-      <a class="btn btn--ghost btn--small" href="/leaderboard">Cancel</a>
-      <p id="result" role="status"></p>
-    </section>
     <section id="comparison" hidden aria-label="Weekly comparison">
       <div class="identity">
         <div id="avatar"></div>
@@ -56,7 +48,7 @@
     </section>
     <details><summary>How do I compare my usage?</summary>
       <p>In TokenMon, open Settings → Data. Sharing is optional and starts with the next full UTC day after you enable it. Once a complete day has been reported, open the leaderboard from the app to find your public ID.</p>
-      <p>In builds with nickname support, enter a name there and review the signed change here. An empty name restores your ID. Names can repeat, so check the ID. Your private key stays in the app.</p>
+      <p>In Settings → Data, enter a public nickname and choose Review, or leave the field empty and choose Clear. Once you confirm, TokenMon signs the request and sends it directly. Anyone can associate a published name with your usage. Names can repeat, so check the ID. Your private key stays in the app.</p>
     </details>
     <details><summary>How are places and percentiles calculated?</summary>
       <p>Each public key with usage in the last seven complete UTC days counts once. We add all reported tokens, take the largest daily total for busiest day, and count dates with usage for active days. Equal values share rank.</p>

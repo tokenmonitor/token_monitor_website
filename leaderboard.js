@@ -80,7 +80,7 @@ function render() {
   get("name").textContent = self ? label(self) : "Community totals";
   get("avatar").replaceChildren(...(self ? [avatar(me)] : []));
   get("key").textContent = self ? (sample ? "Demo ID " : "Public ID ")+me : data[0].participants+" reporting IDs";
-  get("edit").hidden = !self;
+  get("edit").hidden = !sample || !self;
   get("metrics").replaceChildren();
   for (const [key,title] of Object.entries(metrics)) {
     const row = mine(key) || data.find(r=>r.metric===key);
@@ -129,46 +129,15 @@ function preview(nickname) {
 get("editor").onsubmit = event => { event.preventDefault(); preview(get("nickname").value); };
 get("clear").onclick = () => preview("");
 
-// A signed, single-purpose change from Settings. No seed or reusable login token.
-function review(proof) {
-  get("review").hidden=false;
-  get("confirm").hidden=true;
-  get("change").textContent="Invalid or expired change. Start again from TokenMon Settings.";
-  const parts = /^([a-f0-9]{64})\.([a-f0-9]{128})\.([a-f0-9]{2,384})$/.exec(proof);
-  if (!parts) return;
-  const [,key,signature,hex]=parts;
-  const body=hex.replace(/../g, pair=>String.fromCharCode(parseInt(pair,16)));
-  let change;
-  try {change=JSON.parse(body);} catch {return;}
-  if (!Number.isSafeInteger(change?.changed_ms) || Math.abs(Date.now()-change.changed_ms)>300000 ||
-      typeof change.nickname!=="string" || !/^[a-zA-Z0-9_-]{0,24}$/.test(change.nickname)) return;
-  me=key.slice(0,16);
-  get("change").textContent=(change.nickname ? "Publish “"+change.nickname+"” for " : "Remove the nickname for ")+me+"?";
-  get("confirm").hidden=false;
-  get("confirm").disabled=true;
-  get("confirm").onclick=async()=>{
-    get("confirm").disabled=true;
-    try {
-      const response=await fetch("/api/v1/stats/profile",{method:"POST",redirect:"error",credentials:"omit",
-        headers:{"Content-Type":"application/json","X-TokenMon-Key":key,"X-TokenMon-Signature":signature},body});
-      if(response.status!==202) throw Error();
-      get("result").textContent="Change queued. Refresh the standings in a moment.";
-      history.replaceState(null,"","#me="+me);
-      get("confirm").hidden=true;
-    } catch {
-      get("result").textContent="Couldn’t submit the change. Try again from the app.";
-      get("confirm").disabled=false;
-    }
-  };
-}
-
 async function init() {
   const fragment=new URLSearchParams(location.hash.slice(1));
   const personal=fragment.has("me") || fragment.has("profile");
   if (/^[a-f0-9]{16}$/.test(fragment.get("me"))) me=fragment.get("me");
   if (fragment.has("profile")) {
     history.replaceState(null,"",location.pathname);
-    review(fragment.get("profile"));
+    get("badge").textContent="Settings";
+    get("notice").textContent="This link is obsolete. To change your public nickname, use Settings → Data in the latest TokenMon.";
+    return;
   }
   const end=new Date();
   end.setUTCDate(end.getUTCDate()-1);
@@ -184,7 +153,6 @@ async function init() {
       const rows=await res.json();
       if(!Array.isArray(rows)) throw Error();
       data=rows;
-      get("confirm").disabled=false;
       get("weekly").hidden=false;
       get("badge").textContent="Public reports";
       get("notice").textContent=!data.length ? "No reports for this week yet." :
@@ -193,8 +161,7 @@ async function init() {
     } catch {
       if (personal) {
         get("badge").textContent="Offline";
-        get("notice").textContent="Live standings are unavailable. No rank or nickname change has been confirmed.";
-        get("confirm").disabled=true;
+        get("notice").textContent="Live standings are unavailable. Check back later.";
         get("notice").append(" ",Object.assign(node("a","Explore sample data"),{href:"/leaderboard?preview"}));
         return;
       }
