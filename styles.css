@@ -550,18 +550,24 @@ code { font-family: var(--font-mono); font-size: 0.86em; padding: 0.1em 0.38em; 
 .viz-legend span { display: inline-flex; align-items: center; gap: 6px; font-size: var(--text-caption); font-weight: 600; color: var(--ink-2); }
 .viz-legend i { width: 8px; height: 10px; border-radius: 2px; background: var(--c); }
 
-/* Daily budget */
+/* Daily budget: Usage | Forecast pour-over */
 .viz-budget { height: 100%; display: flex; flex-direction: column; gap: 10px; }
-.viz-budget__head { display: flex; align-items: baseline; gap: 8px; font-size: var(--text-micro); font-weight: 600; letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--ink-3); }
+.viz-budget__head { display: flex; align-items: center; gap: 8px; font-size: var(--text-micro); font-weight: 600; letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--ink-3); }
 .viz-budget__head b { letter-spacing: 0; font-size: var(--text-caption); color: var(--ink); font-variant-numeric: tabular-nums; }
+.viz-budget__mode { margin-left: auto; display: flex; padding: 2px; border-radius: 7px; background: var(--line-2); text-transform: none; letter-spacing: 0; }
+.viz-budget__mode button { border: 0; background: transparent; color: var(--ink-3); font: inherit; font-size: 10px; font-weight: 600; height: 20px; padding: 0 8px; border-radius: 5px; cursor: pointer; }
+.viz-budget__mode button[aria-pressed=true] { background: color-mix(in srgb, var(--ink) 14%, transparent); color: var(--ink); }
 .viz-budget__stems { flex: 1; display: grid; grid-template-columns: repeat(7, 1fr); align-items: end; }
 .viz-budget__day { display: flex; flex-direction: column; align-items: center; gap: 3px; font-variant-numeric: tabular-nums; }
 .viz-budget__track { position: relative; width: 12px; height: 70px; border-radius: 5px; overflow: hidden; background: var(--line-2); margin-bottom: 4px; }
-.viz-budget__track i { position: absolute; left: 0; right: 0; bottom: 0; height: var(--h); background: var(--claude); transform: scaleY(0); transform-origin: bottom; transition: transform 0.9s var(--ease); transition-delay: var(--i, 0ms); }
+.viz-budget__track i { position: absolute; left: 0; right: 0; bottom: 0; height: var(--h); background: var(--claude); border-radius: 5px; transform: scaleY(0); transform-origin: bottom; transition: transform 0.9s var(--ease); transition-delay: var(--i, 0ms); }
+.viz-budget__track i.is-pour { background: color-mix(in srgb, var(--pour) 27%, var(--surface-solid, #fff)); }
 .card.is-in .viz-budget__track i { transform: scaleY(1); }
 .viz-budget__day b { font-size: var(--text-micro); font-weight: 600; }
 .viz-budget__day small { font-size: var(--text-micro); font-weight: 600; color: var(--ink-3); }
-.viz-budget__day.is-future b { color: var(--tone); }
+.viz-budget__day.is-future.good b { color: var(--good); }
+.viz-budget__day.is-future.warning b { color: var(--warning); }
+.viz-budget__day.is-future.risk b { color: var(--risk); }
 .viz-budget__foot { font-size: var(--text-caption); color: var(--risk); }
 
 /* Notification */

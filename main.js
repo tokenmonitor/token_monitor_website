@@ -100,23 +100,71 @@
   }).join("");
   $("#hourlyLegend").innerHTML = SERIES.map(([n, c]) => `<span><i style="--c:${c}"></i>${n}</span>`).join("");
 
-  /* ---------- Daily Budget visual (weekly pool, 14.3% a day) ---------- */
+  /* ---------- Daily Budget visual: Usage | Forecast (same rules as the app) ---------- */
   const BUDGET_DAYS = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
-  const BUDGET = [21, 19, 20];
+  const BUDGET = [21, 19, 20]; // three days in, ~17% over pace
   const daily = 100 / 7;
   const spent = BUDGET.reduce((a, b) => a + b, 0);
-  $("#budgetViz").innerHTML = `
-    <div class="viz-budget__head"><span>Daily budget</span><b>${daily.toFixed(1)}%</b></div>
-    <div class="viz-budget__stems">${BUDGET_DAYS.map((d, i) => {
-      const v = BUDGET[i];
-      const covered = spent / BUDGET.length * (i + 1) <= 100;
-      const h = v === undefined ? 0 : Math.min(100, Math.max(9, (v / daily) * 100));
-      return `<div class="viz-budget__day${v === undefined ? " is-future " + (covered ? "good" : "risk") : ""}">
-        <div class="viz-budget__track">${h ? `<i style="--h:${h}%;--i:${i * 60}ms"></i>` : ""}</div>
-        <b>${v === undefined ? (covered ? "✓" : "×") : v + "%"}</b><small>${d}</small>
+  const earned = daily * BUDGET.length;
+  const overflow = Math.max(0, spent - earned);
+  const pctLabel = (p) => `${Math.max(0, Math.round(p))}%`;
+  const pour = (() => {
+    const future = BUDGET_DAYS.length - BUDGET.length;
+    const bars = Array.from({ length: future }, () => ({ eaten: 0, free: daily }));
+    let left = overflow;
+    for (let i = bars.length - 1; i >= 0; i--) {
+      const eaten = Math.min(daily, left);
+      left -= eaten;
+      bars[i] = { eaten, free: daily - eaten };
+    }
+    return bars;
+  })();
+  let budgetMode = "forecast";
+  const budgetViz = $("#budgetViz");
+  const renderBudgetViz = () => {
+    const stems = BUDGET_DAYS.map((d, i) => {
+      const measured = BUDGET[i];
+      if (measured !== undefined) {
+        const h = Math.min(100, Math.max(9, (measured / daily) * 100));
+        return `<div class="viz-budget__day">
+          <div class="viz-budget__track"><i style="--h:${h}%;--i:${i * 60}ms"></i></div>
+          <b>${pctLabel(measured)}</b><small>${d}</small>
+        </div>`;
+      }
+      const f = pour[i - BUDGET.length];
+      if (budgetMode === "usage") {
+        return `<div class="viz-budget__day is-future">
+          <div class="viz-budget__track"></div>
+          <b>0%</b><small>${d}</small>
+        </div>`;
+      }
+      const tone = f.free <= 0.05 ? "risk" : f.eaten > 0.05 ? "warning" : "good";
+      const h = f.eaten > 0.05 ? Math.min(100, Math.max(9, (f.eaten / daily) * 100)) : 0;
+      return `<div class="viz-budget__day is-future ${tone}">
+        <div class="viz-budget__track">${h ? `<i class="is-pour" style="--h:${h}%;--i:${i * 60}ms;--pour:${tone === "risk" ? "var(--risk)" : "var(--warning)"}"></i>` : ""}</div>
+        <b>${pctLabel(f.free)}</b><small>${d}</small>
       </div>`;
-    }).join("")}</div>
-    <div class="viz-budget__foot">Over by ${(spent - daily * BUDGET.length).toFixed(1)}%: ease off to last all week</div>`;
+    }).join("");
+    budgetViz.innerHTML = `
+      <div class="viz-budget__head">
+        <span>Daily budget</span><b>${daily.toFixed(1)}%</b>
+        <span class="viz-budget__mode" role="group" aria-label="Budget view">
+          <button type="button" data-budget-view="usage" aria-pressed="${budgetMode === "usage"}">Usage</button>
+          <button type="button" data-budget-view="forecast" aria-pressed="${budgetMode === "forecast"}">Forecast</button>
+        </span>
+      </div>
+      <div class="viz-budget__stems">${stems}</div>
+      <div class="viz-budget__foot">Over by ${overflow.toFixed(1)}%: ease off to last all week</div>`;
+  };
+  renderBudgetViz();
+  budgetViz.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-budget-view]");
+    if (!btn || btn.getAttribute("aria-pressed") === "true") return;
+    budgetMode = btn.dataset.budgetView;
+    const wasIn = budgetViz.closest(".card")?.classList.contains("is-in");
+    renderBudgetViz();
+    if (wasIn) budgetViz.querySelectorAll(".viz-budget__track i").forEach((el) => { el.style.transform = "scaleY(1)"; });
+  });
 
   /* ---------- Reveal on scroll ---------- */
   const countUp = (el) => {
