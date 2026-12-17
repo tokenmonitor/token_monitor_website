@@ -229,20 +229,25 @@
   // On pace: Forecast future labels flip from 0% to the full daily share (green).
   const grokbotReset = at(addDays(today, 6), 12, 25);
   const grokbotFirst = addDays(today, -1);
-  const grokbot = { used: 21, values: [11, 10], first: grokbotFirst };
+  // Source split matches the app Usage Breakdown (most used first), including Bot to Bot.
+  const grokbot = {
+    used: 21,
+    values: [11, 10],
+    first: grokbotFirst,
+    breakdown: [
+      ["Routines", 8, "rgb(102 143 209)"],
+      ["You", 7, "rgb(77 89 115)"],
+      ["Bot to Bot", 4, "rgb(107 173 179)"],
+      ["Group chats", 2, "rgb(153 133 199)"],
+    ],
+  };
 
   const chatgpt = { week: 55, values: [18, 22, 15], first: addDays(today, -2), reset: at(addDays(today, 5), 6, 25) };
 
-  const geminiGroups = [
-    {
-      id: "gemini-g1", name: "Gemini Models", five: 0, week: 60, first: addDays(today, -2),
-      values: [21, 19, 20], reset: at(addDays(today, 4), 10),
-    },
-    {
-      id: "gemini-g2", name: "Claude and GPT Models", five: 8, week: 22, first: addDays(today, -2),
-      values: [6, 11, 5], reset: at(addDays(today, 5), 9),
-    },
-  ];
+  const gemini = {
+    name: "Gemini Models", five: 0, week: 60, first: addDays(today, -2),
+    values: [21, 19, 20], reset: at(addDays(today, 4), 10),
+  };
 
   /* ---------- Panels ---------- */
   const PANELS = {
@@ -264,6 +269,10 @@
       ${card(`${sectionRow("Usage Pool Weekly", `${grokbot.used}% Used`)}
         <div class="tm-caption">via Cursor</div>
         ${track("Weekly", grokbot.used, C.grokbot, resetCaption(grokbotReset), false)}`)}
+      ${card(`
+        ${section("Usage Breakdown")}
+        <div class="tm-seg">${grokbot.breakdown.map(([, v, c]) => `<i style="--c:${c}" data-w="${v * 100 / grokbot.used}"></i>`).join("")}<i class="is-rest"></i></div>
+        <div class="tm-cats">${grokbot.breakdown.map(([n, v, c]) => `<span class="tm-cat tm-body"><i style="--c:${c}"></i><b>${n}</b><span class="tm-digit">${v}%</span></span>`).join("")}</div>`)}
       ${budgetCard({ id: "grokbot", first: grokbot.first, values: grokbot.values, used: grokbot.used, accent: C.grokbot })}
       ${signOut()}`,
 
@@ -290,11 +299,10 @@
 
     gemini: () => `
       ${header("gemini", "Gemini")}
-      ${geminiGroups.map((g) => `
-        ${card(`${section(g.name)}
-          ${track("5-Hour Window", g.five, C.gemini, resetCaption(nextHour(g.five ? 2 : 3)))}
-          ${track("Weekly", g.week, C.gemini, resetCaption(g.reset))}`)}
-        ${budgetCard({ id: g.id, first: g.first, values: g.values, used: g.week, accent: C.gemini, groupLabel: g.name })}`).join("")}`,
+      ${card(`${section(gemini.name)}
+        ${track("5-Hour Window", gemini.five, C.gemini, resetCaption(nextHour(3)))}
+        ${track("Weekly", gemini.week, C.gemini, resetCaption(gemini.reset))}`)}
+      ${budgetCard({ id: "gemini", first: gemini.first, values: gemini.values, used: gemini.week, accent: C.gemini })}`,
   };
 
   /* ---------- Switcher: two rows of three (no All / overview) ---------- */
@@ -319,7 +327,7 @@
 
   /* ---------- Menu bar graphs ---------- */
   const statusEl = $("#statusItem");
-  const STATUS = [["grok", grok.used, C.grok], ["claude", claude.five, C.claude], ["chatgpt", chatgpt.week, C.chatgpt], ["gemini", geminiGroups[0].five, C.gemini]];
+  const STATUS = [["grok", grok.used, C.grok], ["claude", claude.five, C.claude], ["chatgpt", chatgpt.week, C.chatgpt], ["gemini", gemini.five, C.gemini]];
   statusEl.innerHTML = STATUS.map(([id, pct, c]) => `
     <button class="status__seg" type="button" data-id="${id}" aria-label="${TABS.find(([key]) => key === id)[1]} ${pct}% used">
       ${img(LOGO[id])}<span class="status__pct">${pct}%</span><span class="status__bar"><i style="--c:${c}" data-w="${pct}"></i></span>
