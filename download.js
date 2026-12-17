@@ -13,7 +13,7 @@
     },
     linux: {
       label: "Linux · glibc 2.28+",
-      hint: "Unsure which processor to choose? Run uname -m in a terminal and match the result above.",
+      hint: "Run uname -m in a terminal to check your processor type.",
     },
   };
 
@@ -24,7 +24,7 @@
   const platform = donate.parsePlatform(params.get("platform"));
   const donated = params.get("donated");
   const donor = donated === "monthly" || donated === "once";
-  if (donor) $("#dlTitle").textContent = "Thanks for supporting TokenMon!";
+  if (donor) $("#dlTitle").textContent = "Thank you for supporting TokenMon";
   for (const link of document.querySelectorAll("[data-os]")) {
     link.href = donate.downloadUrl(link.dataset.os, donated);
     if (link.dataset.os === platform) link.setAttribute("aria-current", "page");

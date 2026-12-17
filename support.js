@@ -63,11 +63,8 @@
     }
     if (donate) $("#tipThanksDownload").href = donate.downloadUrl("choose", mode);
     if (mode === "monthly") {
-      $("#tipThanksTitle").innerHTML = "Thank you for<br><em>supporting monthly.</em>";
       $("#tipThanksLede").textContent =
-        "Stripe has emailed you a receipt, with a link to manage or cancel your monthly gift any time. TokenMon stays free and open source, and support like yours keeps it that way.";
-    } else if (mode === "once") {
-      $("#tipThanksTitle").innerHTML = "Thanks for the coffee.<br><em>It means a lot.</em>";
+        "We appreciate your monthly donation. Your Stripe receipt includes a link to manage or cancel it.";
     }
     $("#tipAsk").hidden = true;
     $("#tipThanks").hidden = false;
@@ -82,9 +79,6 @@
     // The page is already the download step: hide the header Download button so it can't send people elsewhere.
     const navActions = document.querySelector(".nav__actions");
     if (navActions) navActions.style.display = "none";
-    $("#tipHeadSupport").hidden = true;
-    $("#tipHeadDownload").hidden = false;
-    $("#tipLedeDownload").hidden = false;
     $("#tipSkip").hidden = false;
   }
 
@@ -98,8 +92,8 @@
   const note = $("#tipNote");
 
   const NOTES = {
-    monthly: "Monthly gifts renew each month and you can cancel any time from the link in your Stripe receipt. You'll pay on Stripe's secure checkout page. TokenMon never sees your card details.",
-    once: "One time means a single payment, no subscription. You'll pay on Stripe's secure checkout page, where you can still change the amount. TokenMon never sees your card details.",
+    monthly: "Stripe handles payment. You can manage or cancel monthly donations using the link in your Stripe receipt.",
+    once: "This is a one-time donation. You can change the amount at checkout on Stripe.",
   };
 
   const option = (value, label, checked) => `
@@ -124,7 +118,8 @@
     note.textContent = NOTES[mode()];
     error.hidden = true;
     if (isCustom && mode() === "monthly" && !MONTHLY_CUSTOM_LINK) {
-      showError("Custom amounts can't be set up as a monthly gift yet, so this will be a one-time gift. Pick a preset for monthly.");
+      showError("Custom amounts are one-time donations. For monthly donations, select a listed amount.");
+      note.textContent = NOTES.once;
       go.textContent = donate.buttonLabel("once", amount());
     }
   };
@@ -144,8 +139,8 @@
     }
     if (!result.ok) {
       showError(result.mode === "monthly"
-        ? "Monthly support isn't switched on yet for that amount. Try another amount, or switch to One time."
-        : "Payments aren't switched on yet. Please check back soon.");
+        ? "Monthly donations are unavailable for this amount. Choose another amount or a one-time donation."
+        : "Donations are temporarily unavailable.");
       return;
     }
     // Remember a destination only when leaving for checkout. Free downloads

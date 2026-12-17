@@ -8,16 +8,19 @@
   // Provider cards: pool name and windows as each provider's panel shows them (sample values).
   const PROVIDER_CARDS = [
     { name: "ChatGPT", logo: "chatgpt.svg", color: "var(--chatgpt)", pool: "Mixed",
-      text: "Codex 5-hour and weekly windows.",
+      text: "Codex limits vary by plan. This example shows both windows.",
       windows: [["5-Hour Window", 63], ["Weekly", 31]] },
     { name: "Claude", logo: "claude.svg", color: "var(--claude)", pool: "Mixed",
-      text: "5-hour and weekly windows, plus Claude Code spend.",
+      text: "Five-hour and weekly limits, plus Claude Code cost estimates.",
       windows: [["5-Hour Window", 18], ["Weekly", 42]] },
     { name: "Cursor", logo: "cursor.svg", color: "var(--cursor)", pool: "Monthly",
-      text: "Your monthly billing cycle, by pool.",
+      text: "Monthly usage by credit pool.",
       windows: [["Total", 57], ["Auto + Composer", 41]] },
+    { name: "Gemini", logo: "gemini.svg", color: "var(--gemini)", pool: "Mixed",
+      text: "Usage by model group from the Antigravity CLI.",
+      windows: [["5-Hour Window", 0], ["Weekly", 12]] },
     { name: "Grokbot", logo: "grokbot.svg", color: "var(--grokbot)", pool: "Weekly",
-      text: "The weekly Bot allowance.",
+      text: "Weekly bot usage.",
       windows: [["Weekly", 21]] },
     { name: "OpenCode Go", logo: "opencode.svg", color: "var(--opencode)", pool: "Mixed",
       text: "5-hour, weekly and monthly limits.",
@@ -45,13 +48,9 @@
 
   /* ---------- Marquee ---------- */
   const marqueeRow = $("#marqueeRow");
-  const chipList = [
-    ["ChatGPT", "chatgpt.svg", "--chatgpt"], ["Claude", "claude.svg", "--claude"], ["Cursor", "cursor.svg", "--cursor"],
-    ["Grokbot", "grokbot.svg", "--grokbot"], ["OpenCode", "opencode.svg", "--opencode"],
-    ["OpenRouter", "openrouter.svg", "--openrouter"], ["SuperGrok", "grok.png", "--grok"],
-  ];
+  const chipList = PROVIDER_CARDS.map(p => [p.name, p.logo, p.color]);
   const chips = chipList
-    .map(([n, logo, c]) => `<span class="chip" style="--c:var(${c})"><img src="assets/logos/${logo}" alt="" draggable="false">${n}</span>`)
+    .map(([n, logo, c]) => `<span class="chip" style="--c:${c}"><img src="assets/logos/${logo}" alt="" draggable="false">${n}</span>`)
     .join("");
   marqueeRow.innerHTML = chips + chips.replace(/class="chip"/g, 'class="chip" aria-hidden="true"');
 
@@ -69,16 +68,6 @@
         <div class="prov__segs">${segs.map(([, v, c]) => `<i style="--w:${v}%;--sc:${c}"></i>`).join("")}</div>
       </div>`;
   };
-  const allCard = () => `
-    <article class="prov prov--all" data-reveal style="--c:var(--ink-2);--d:210ms">
-      <div class="prov__head">
-        <span class="prov__logo prov__logo--mark"><svg viewBox="0 0 200 200" aria-hidden="true"><use href="#mascot"/></svg></span>
-        <div class="prov__id"><h3>All</h3><small>Overview tab</small></div>
-      </div>
-      <p>Every connected provider on one tab.</p>
-      <div class="prov__logos">${PROVIDER_CARDS.map((p) => `<span title="${p.name}"><img src="assets/logos/${p.logo}" alt="" draggable="false"></span>`).join("")}</div>
-    </article>`;
-
   $("#providerGrid").innerHTML = PROVIDER_CARDS.map((p, i) => `
     <article class="prov" data-reveal style="--c:${p.color};--d:${(i % 4) * 70}ms">
       <div class="prov__head">
@@ -87,7 +76,7 @@
       </div>
       <p>${p.text}</p>
       <div class="prov__wins">${p.segments ? segments(p.segments) : p.windows.map(([l, v]) => meter(l, v)).join("")}</div>
-    </article>`).join("") + allCard();
+    </article>`).join("");
 
   /* ---------- Overview hourly chart (6am to 10pm, stacked like the app) ---------- */
   const SERIES = [["Grok", "var(--grok)"], ["Grokbot", "var(--grokbot)"], ["Cursor", "var(--cursor)"], ["Claude", "var(--claude)"], ["Go", "var(--opencode)"]];
@@ -113,19 +102,21 @@
 
   /* ---------- Daily Budget visual (weekly pool, 14.3% a day) ---------- */
   const BUDGET_DAYS = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
-  const BUDGET = [12, 18, 6, 15, 9];
+  const BUDGET = [21, 19, 20];
   const daily = 100 / 7;
+  const spent = BUDGET.reduce((a, b) => a + b, 0);
   $("#budgetViz").innerHTML = `
     <div class="viz-budget__head"><span>Daily budget</span><b>${daily.toFixed(1)}%</b></div>
     <div class="viz-budget__stems">${BUDGET_DAYS.map((d, i) => {
       const v = BUDGET[i];
+      const covered = spent / BUDGET.length * (i + 1) <= 100;
       const h = v === undefined ? 0 : Math.min(100, Math.max(9, (v / daily) * 100));
-      return `<div class="viz-budget__day${v === undefined ? " is-future" : ""}">
+      return `<div class="viz-budget__day${v === undefined ? " is-future " + (covered ? "good" : "risk") : ""}">
         <div class="viz-budget__track">${h ? `<i style="--h:${h}%;--i:${i * 60}ms"></i>` : ""}</div>
-        <b>${v ?? 0}%</b><small>${d}</small>
+        <b>${v === undefined ? (covered ? "✓" : "×") : v + "%"}</b><small>${d}</small>
       </div>`;
     }).join("")}</div>
-    <div class="viz-budget__foot">${(daily * 5 - BUDGET.reduce((a, b) => a + b, 0)).toFixed(1)}% usage left today</div>`;
+    <div class="viz-budget__foot">Over by ${(spent - daily * BUDGET.length).toFixed(1)}%: ease off to last all week</div>`;
 
   /* ---------- Reveal on scroll ---------- */
   const countUp = (el) => {

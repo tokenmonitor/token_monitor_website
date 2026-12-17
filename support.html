@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Support TokenMon</title>
-  <meta name="description" content="TokenMon is free, open source and built by two human developers. If it's useful to you, you can chip in monthly or give once.">
+  <meta name="description" content="Make a one-time or monthly donation to support TokenMon, a free and open source app.">
   <meta name="theme-color" content="#f7f6f3" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0d0d10" media="(prefers-color-scheme: dark)">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261215">
+  <link rel="stylesheet" href="styles.css?v=20261217">
 </head>
 <body>
   <div class="aurora" aria-hidden="true"><span></span><span></span><span></span></div>
@@ -34,9 +34,8 @@
     <img src="assets/app-icon.png" alt="" width="96" height="96" class="tip__icon">
 
     <section class="tip__thanks" id="tipThanks" hidden>
-      <p class="label">Thank you</p>
-      <h1 id="tipThanksTitle">Thank you.<br><em>It means a lot.</em></h1>
-      <p class="tip__lede" id="tipThanksLede">Stripe has emailed you a receipt. TokenMon stays free and open source, and support like yours keeps it that way.</p>
+      <h1 id="tipThanksTitle">Thank you for supporting TokenMon</h1>
+      <p class="tip__lede" id="tipThanksLede">We appreciate your donation. Stripe will email your receipt.</p>
       <div class="cta">
         <a class="btn btn--primary" id="tipThanksDownload" href="download.html?via=support">Download TokenMon</a>
         <a class="btn btn--ghost" href="index.html">Back to TokenMon</a>
@@ -44,14 +43,9 @@
     </section>
 
     <section class="tip__ask" id="tipAsk">
-      <header class="tip__head" id="tipHeadSupport">
-        <p class="label">Support the developers</p>
-        <h1>Enjoying TokenMon?<br><em>Help keep it going.</em></h1>
-        <p class="tip__lede">TokenMon is free, open source and built by two human developers. If it has saved you from hitting a usage limit by surprise, a small monthly gift keeps it maintained. Prefer a single coffee? Switch to one time.</p>
-      </header>
-      <header class="tip__head" id="tipHeadDownload" hidden>
-        <p class="label">Before you download</p>
-        <h1>TokenMon is free.<br><em>Your support keeps it going.</em></h1>
+      <header class="tip__head">
+        <h1><span class="heart-icon" aria-hidden="true"></span> Support TokenMon</h1>
+        <p class="tip__lede">TokenMon is free and open source. Donations help us fix bugs and keep the app working as providers change.</p>
       </header>
 
       <div class="tip__row">
@@ -64,7 +58,7 @@
           </div>
         </fieldset>
         <fieldset class="tip__amounts">
-          <legend class="label">Choose an amount</legend>
+          <legend class="label">Amount in USD</legend>
           <div class="tip__grid" id="tipPresets"></div>
           <label class="tip__custom" id="tipCustom" hidden>
             <span>$</span>
@@ -73,17 +67,15 @@
         </fieldset>
         <button class="btn btn--primary tip__go" type="submit" id="tipGo">Support monthly</button>
         <p class="tip__error" id="tipError" role="alert" hidden></p>
-        <p class="tip__note" id="tipNote">Monthly gifts renew each month and you can cancel any time from the link in your Stripe receipt. You'll pay on Stripe's secure checkout page. TokenMon never sees your card details.</p>
+        <p class="tip__note" id="tipNote">Stripe handles payment. You can manage or cancel monthly donations using the link in your Stripe receipt.</p>
       </form>
 
       <aside class="tip__skip" id="tipSkip" hidden>
-        <h2>Not today?</h2>
-        <p>TokenMon is free for everyone, and it's built by two human developers. The people who chip in are the reason it keeps getting better, and we'd love for you to be one of them.</p>
-        <p>If you can't right now, that's okay. Your download is still free.</p>
-        <a class="btn btn--ghost" id="tipSkipLink" href="index.html#install">Choose a free download</a>
+        <h2>Download TokenMon</h2>
+        <p>Choose an installer for your system. No donation is required.</p>
+        <a class="btn btn--ghost" id="tipSkipLink" href="download.html?via=support">Continue to downloads</a>
       </aside>
       </div>
-      <p class="tip__lede tip__lede--after" id="tipLedeDownload" hidden>TokenMon is open source and built by two human developers. If you'd like to chip in, a monthly gift or a one-time coffee helps keep it maintained.</p>
     </section>
   </main>
 
@@ -112,6 +104,6 @@
   </svg>
 
   <script src="donate-logic.js?v=20261216"></script>
-  <script src="support.js?v=20261216"></script>
+  <script src="support.js?v=20261217"></script>
 </body>
 </html>

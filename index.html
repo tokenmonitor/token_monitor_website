@@ -3,19 +3,19 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>TokenMon: AI usage in your menu bar</title>
-  <meta name="description" content="TokenMon is a native menu bar and system tray app for macOS, Windows and Linux that tracks how much of your allowance you have used across ChatGPT, Claude, Cursor, Grokbot, OpenCode, OpenRouter and SuperGrok, in real time.">
+  <title>TokenMon · AI usage and reset times</title>
+  <meta name="description" content="Pace your AI usage with daily budgets and reset times. Let your agent balance work across providers with MCP. Free for macOS, Windows and Linux.">
   <meta name="theme-color" content="#f7f6f3" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0d0d10" media="(prefers-color-scheme: dark)">
-  <meta property="og:title" content="TokenMon: AI usage in your menu bar">
-  <meta property="og:description" content="Every AI allowance, at a glance. Free and open source for macOS, Windows and Linux.">
+  <meta property="og:title" content="TokenMon · AI usage and reset times">
+  <meta property="og:description" content="See how far your AI plans will go this week. Your agent can use the same data to balance work across providers with MCP.">
   <meta property="og:image" content="assets/app-icon.png">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="assets/app-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261215">
+  <link rel="stylesheet" href="styles.css?v=20261217">
 </head>
 <body>
   <div class="aurora" aria-hidden="true"><span></span><span></span><span></span></div>
@@ -33,7 +33,7 @@
         <a href="#providers">Providers</a>
         <a href="#privacy">Privacy</a>
         <a href="#install">Install</a>
-        <a href="support.html">Buy us a coffee</a>
+        <a href="support.html">Support</a>
       </nav>
       <div class="nav__actions">
         <a class="nav__gh" href="https://github.com/tokenmonitor/token_monitor" aria-label="TokenMon on GitHub">
@@ -56,11 +56,10 @@
     <section class="hero container">
       <div class="hero__copy">
         <h1 class="hero__title" data-reveal>
-          Every AI allowance,<br><em>at a glance.</em>
+          Will my tokens<br><em>last the week?</em>
         </h1>
         <p class="hero__lede" data-reveal style="--d:160ms">
-          TokenMon lives in your menu bar or system tray and shows how much of your plan you've used across
-          every AI provider you pay for: overall, by window, and day by day.
+          TokenMon estimates how much you can use today and still have enough for the rest of the week. If a limit is close, see when it resets or which other plan has room.
         </p>
         <div class="cta" data-reveal style="--d:240ms">
           <div class="dlopts">
@@ -84,8 +83,8 @@
         </div>
         <ul class="hero__meta" data-reveal style="--d:320ms">
           <li>macOS, Windows &amp; Linux</li>
-          <li>Native Rust</li>
-          <li>Free &amp; MIT licensed</li>
+          <li><a class="card__link" href="#mcp">MCP</a></li>
+          <li>Free &amp; open source</li>
         </ul>
       </div>
 
@@ -110,13 +109,13 @@
           <svg class="fake-cursor" id="fakeCursor" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 3.2v15.6l4.1-3.9 2.6 6.1 2.6-1.1-2.6-6h5.7Z" fill="#000" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg>
         </div>
         </div>
-        <p class="stage__hint">Live preview. Click a tab or a menu bar graph.</p>
+        <p class="stage__hint">Interactive preview with sample data. Try the Daily Budget switch.</p>
       </div>
     </section>
 
     <!-- Provider marquee -->
     <section class="marquee" aria-label="Supported providers">
-      <p class="marquee__label label">One menu bar for every plan you pay for</p>
+      <p class="marquee__label label">Supported providers</p>
       <div class="marquee__track">
         <div class="marquee__row" id="marqueeRow"></div>
       </div>
@@ -126,16 +125,16 @@
     <section class="section container" id="features">
       <header class="section__head">
         <p class="label" data-reveal>Features</p>
-        <h2 data-reveal style="--d:60ms">Quiet until you need it.<br><em>Precise when you do.</em></h2>
-        <p class="section__lede" data-reveal style="--d:120ms">A compact status in the menu bar, a full panel one click away. Every number comes straight from the provider's own usage endpoint, paced against the provider's own reset window.</p>
+        <h2 data-reveal style="--d:60ms">When to keep going<br><em>and when to take a break</em></h2>
+        <p class="section__lede" data-reveal style="--d:120ms">You might have plenty left for the week and still be close to a five-hour limit. Open TokenMon from your menu bar or system tray to see which limit matters now and when it resets.</p>
       </header>
 
       <div class="bento">
         <article class="card card--overview" data-reveal data-spot>
           <div class="card__copy">
             <span class="label">All tab</span>
-            <h3>Overview, side by side</h3>
-            <p>Every connected provider on one tab, with today's usage stacked hour by hour. Step back through the last 30 days with the arrows.</p>
+            <h3>Compare your plans</h3>
+            <p>See your providers side by side, with an hourly breakdown for each of the last 30 days.</p>
           </div>
           <div class="card__visual card__visual--chart">
             <div class="viz-hours" id="hourly" aria-hidden="true"></div>
@@ -149,8 +148,28 @@
           </div>
           <div class="card__copy">
             <span class="label">Daily Budget</span>
-            <h3>Know today's share</h3>
-            <p>Daily bars for weekly windows and subscription months, paced against what you've actually used.</p>
+            <h3>Plan the rest of your week</h3>
+            <p>Look back at the last seven days or see the full week. Green checks show which days your balance should cover at your current pace. Red crosses show when you may run short.</p>
+          </div>
+        </article>
+
+        <article class="card card--pair" id="mcp" data-reveal data-spot>
+          <div class="card__copy">
+            <span class="label">Token balancing with MCP</span>
+            <h3>Which plan has room for the next task?</h3>
+            <p>Say you’re saving the last of your Claude allowance for a code review. Your agent can check TokenMon and send the test-writing task to Codex if it has more room.</p>
+            <p>TokenMon’s local, read-only MCP server ranks providers by remaining capacity and reports reset times. Your agent decides where to send the work.</p>
+            <a class="card__link" href="https://github.com/tokenmonitor/token_monitor/blob/master/docs/AUTH_AND_ENDPOINTS.md#local-read-only-mcp-server">Connect an agent to TokenMon ↗</a>
+          </div>
+        </article>
+
+        <article class="card card--pair" id="community" data-reveal data-spot style="--d:80ms">
+          <div class="card__copy">
+            <span class="label">Community</span>
+            <h3>How does your week compare?</h3>
+            <p>To compare usage with a teammate, export your token counts from Settings → Data and look at the same week in both reports.</p>
+            <p>The upcoming public leaderboard will show seven-day totals for people who opt in, along with weekly usage by model. Sharing is off by default.</p>
+            <a class="card__link" href="#privacy">What gets shared</a>
           </div>
         </article>
 
@@ -166,8 +185,8 @@
           </div>
           <div class="card__copy">
             <span class="label">Alerts</span>
-            <h3>A nudge at your threshold</h3>
-            <p>An optional notification when any provider crosses the level you pick. Off until you turn it on.</p>
+            <h3>Choose when to get an alert</h3>
+            <p>Set a usage threshold to get a notification when you reach it. Alerts are off by default.</p>
           </div>
         </article>
 
@@ -183,8 +202,8 @@
           </div>
           <div class="card__copy">
             <span class="label">Sign-in</span>
-            <h3>One tap per provider</h3>
-            <p>Sign in on the provider's own page in an isolated window. It confirms, closes itself, and keeps the session in your Keychain.</p>
+            <h3>Connect a provider</h3>
+            <p>For providers that use a browser, you sign in on their own site. TokenMon opens a separate window for each account.</p>
           </div>
         </article>
 
@@ -197,23 +216,23 @@
           </div>
           <div class="card__copy">
             <span class="label">History</span>
-            <h3>Yours to keep</h3>
-            <p>Snapshots stay on your Mac. Open the charts window, or export your SuperGrok history to CSV or JSON.</p>
+            <h3>Export your usage</h3>
+            <p>Usage history stays on your computer. In Settings, open Data to export a CSV or JSON file.</p>
           </div>
         </article>
 
         <article class="card card--spend" data-reveal data-spot>
           <div class="card__copy">
             <span class="label">Claude Code</span>
-            <h3>What your sessions are worth</h3>
-            <p>Tokens and API-rate spend by model, for this month and all time, read from Claude Code's session logs on your Mac.</p>
+            <h3>Token counts by model</h3>
+            <p>TokenMon reads local Claude Code logs to estimate what the same usage would cost at API rates. See totals for this month or for all recorded sessions.</p>
           </div>
           <div class="spend">
             <dl class="spend__stats">
               <div><dt>Tokens this month</dt><dd>486M</dd></div>
-              <div><dt>Spend this month</dt><dd data-count="612.40" data-prefix="$">$0</dd></div>
+              <div><dt>Month (est.)</dt><dd data-count="612.40" data-prefix="$">$0</dd></div>
               <div><dt>Total tokens</dt><dd>2.9B</dd></div>
-              <div><dt>Total spend</dt><dd>$3,184.75</dd></div>
+              <div><dt>Total (est.)</dt><dd>$3,184.75</dd></div>
             </dl>
             <ul class="spend__models">
               <li style="--w:67%"><img src="assets/logos/claude.svg" alt=""><span>Opus</span><b>$412.80</b><i></i></li>
@@ -229,8 +248,8 @@
     <section class="section container" id="providers">
       <header class="section__head">
         <p class="label" data-reveal>Providers</p>
-        <h2 data-reveal style="--d:60ms">Seven providers.<br><em>Each on its own clock.</em></h2>
-        <p class="section__lede" data-reveal style="--d:120ms">Every window is anchored to the provider's own reset metadata: session limits, weekly pools, billing cycles and credit caps, exactly as the provider reports them.</p>
+        <h2 data-reveal style="--d:60ms">What each provider reports</h2>
+        <p class="section__lede" data-reveal style="--d:120ms">Some plans have separate five-hour and weekly limits. Others track a monthly allowance or a credit balance. These examples use sample data. Your limits depend on your plan.</p>
       </header>
       <div class="providers" id="providerGrid"></div>
     </section>
@@ -256,23 +275,23 @@
         </div>
         <div class="privacy__copy">
           <p class="label label--light" data-reveal>Privacy</p>
-          <h2 data-reveal style="--d:60ms">Your usage stays<br><em>local by default.</em></h2>
+          <h2 data-reveal style="--d:60ms">What stays local<br><em>and what you can share</em></h2>
           <ul class="privacy__list">
             <li data-reveal style="--d:120ms">
-              <h3>Credentials in the Keychain</h3>
-              <p>Session cookies and keys live in a single login-Keychain item, on this device only, never synced.</p>
+              <h3>Saved sign-ins</h3>
+              <p>TokenMon stores session cookies and API keys on your device. On macOS, it uses your login Keychain.</p>
             </li>
             <li data-reveal style="--d:180ms">
-              <h3>No third-party telemetry</h3>
-              <p>History is stored locally. Provider responses are never cached to disk.</p>
+              <h3>Usage and updates</h3>
+              <p>TokenMon checks usage with your providers and stores history locally. Update checks use GitHub. If you enable MCP, connected agents can read your usage history and plan details.</p>
             </li>
             <li data-reveal style="--d:240ms">
-              <h3>You choose what to share</h3>
-              <p>TokenMon contacts your providers and optionally GitHub for updates. Public leaderboard reporting is off by default. If enabled, it sends daily token totals by provider and model, the app version, platform, timestamp and a public ID to tokenmon.xyz.</p>
+              <h3>Optional public leaderboard</h3>
+              <p>Sharing is off by default. If you join, TokenMon sends daily token counts by provider and model to tokenmon.xyz, along with a public ID, app version, platform and timestamp.</p>
             </li>
             <li data-reveal style="--d:300ms">
-              <h3>Read-only local files</h3>
-              <p>OpenCode's database and Claude Code's session logs are read, never written. Reports exclude prompts, paths, project names, account emails and credentials.</p>
+              <h3>Local session data</h3>
+              <p>TokenMon reads the OpenCode database and Claude Code logs without changing them. Leaderboard reports exclude prompts, file paths, project names, email addresses and credentials.</p>
             </li>
           </ul>
         </div>
@@ -283,14 +302,14 @@
     <section class="section container" id="install">
       <header class="section__head">
         <p class="label" data-reveal>Install</p>
-        <h2 data-reveal style="--d:60ms">Up and running<br><em>in a minute.</em></h2>
+        <h2 data-reveal style="--d:60ms">Installing TokenMon</h2>
       </header>
 
       <div class="install">
         <article class="install__card" data-reveal data-spot>
-          <span class="label">Step 01</span>
+          <span class="label">Installers</span>
           <h3>Download the app</h3>
-          <p>Choose your OS, select a package and click Download. On macOS, the first launch after each update asks once to let TokenMon read its Keychain item. Choose <b>Always Allow</b>.</p>
+          <p>Choose your operating system and package. On macOS, you may see a Keychain prompt after an update when TokenMon tries to use your saved sign-in.</p>
           <div class="dlopts dlopts--stack">
             <a class="btn btn--primary" href="support.html?download=mac">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.37 12.6c-.02-2.3 1.88-3.4 1.96-3.46-1.07-1.56-2.73-1.78-3.32-1.8-1.41-.14-2.76.83-3.48.83-.72 0-1.82-.81-3-.79-1.54.02-2.96.9-3.76 2.28-1.6 2.78-.41 6.9 1.15 9.16.76 1.1 1.67 2.34 2.86 2.3 1.15-.05 1.58-.74 2.97-.74 1.38 0 1.77.74 2.98.72 1.24-.02 2.02-1.12 2.77-2.23.87-1.28 1.23-2.52 1.25-2.58-.03-.01-2.4-.92-2.42-3.66ZM14.1 5.84c.63-.77 1.06-1.83.94-2.89-.91.04-2.02.61-2.67 1.37-.58.67-1.1 1.76-.96 2.8 1.02.08 2.06-.52 2.69-1.28Z"/></svg>
@@ -308,9 +327,9 @@
         </article>
 
         <article class="install__card" data-reveal data-spot style="--d:80ms">
-          <span class="label">Step 02</span>
-          <h3>Or build from source</h3>
-          <p>On macOS, use Xcode 16 or later. Find the built app in <code>target/macos</code>.</p>
+          <span class="label">Source code</span>
+          <h3>Build on macOS</h3>
+          <p>With Xcode 16 or later installed, run these commands to build the app in <code>target/macos</code>.</p>
           <div class="code">
             <div class="code__bar">
               <span>Terminal</span>
@@ -323,9 +342,9 @@
         </article>
 
         <article class="install__card" data-reveal data-spot style="--d:160ms">
-          <span class="label">Step 03</span>
-          <h3>Sign in to your providers</h3>
-          <p>Click the menu bar or tray icon, pick a provider, and choose <b>Sign In…</b>. Usage appears after the first refresh. Repeat for every plan you want to track.</p>
+          <span class="label">First launch</span>
+          <h3>Add your accounts</h3>
+          <p>Open TokenMon from the menu bar or system tray. Select a provider and follow its sign-in instructions. Usage appears after the first refresh.</p>
           <div class="signed">
             <span class="signed__check"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
             <span>Signed in as <b>you@example.com</b></span>
@@ -338,7 +357,7 @@
     <section class="closer container">
       <div class="closer__inner" data-reveal>
         <img src="assets/app-icon.png" alt="" width="112" height="112" class="closer__icon">
-        <h2>Know where you stand.<br><em>Before the limit gets you.</em></h2>
+        <h2>Download TokenMon</h2>
         <div class="cta">
           <div class="dlopts">
             <a class="btn btn--primary" href="support.html?download=mac">
@@ -354,8 +373,8 @@
               Download for Linux
             </a>
           </div>
-          <a class="btn btn--ghost" href="https://github.com/tokenmonitor/token_monitor">Star on GitHub</a>
-          <a class="btn btn--ghost" href="support.html">Buy us a coffee</a>
+          <a class="btn btn--ghost" href="https://github.com/tokenmonitor/token_monitor">View on GitHub</a>
+          <a class="btn btn--ghost" href="support.html">Support TokenMon</a>
         </div>
       </div>
     </section>
@@ -371,7 +390,7 @@
       <nav aria-label="Footer">
         <a href="https://github.com/tokenmonitor/token_monitor">GitHub</a>
         <a href="https://github.com/tokenmonitor/token_monitor/releases">Releases</a>
-        <a href="support.html">Buy us a coffee</a>
+        <a href="support.html">Support TokenMon</a>
         <a href="https://github.com/tokenmonitor/token_monitor/blob/main/SECURITY.md">Security</a>
         <a href="https://github.com/tokenmonitor/token_monitor/blob/main/LICENSE">License</a>
       </nav>
@@ -393,7 +412,7 @@
     </symbol>
   </svg>
 
-  <script src="demo.js?v=20261132"></script>
-  <script src="main.js?v=20261132"></script>
+  <script src="demo.js?v=20261217"></script>
+  <script src="main.js?v=20261217"></script>
 </body>
 </html>
