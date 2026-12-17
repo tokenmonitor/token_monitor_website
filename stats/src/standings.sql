@@ -1,7 +1,7 @@
 -- Aggregate before ranking. Filtering to the top 100 earlier would skew percentiles.
 WITH daily AS (
   SELECT installation,day,sum(tokens) AS amount
-  FROM usage WHERE day >= date('now','-7 days') AND day < date('now')
+  FROM usage WHERE day >= date('now','-6 days') AND day <= date('now')
   GROUP BY installation,day
 ), totals AS (
   SELECT installation,sum(amount) AS total,max(amount) AS peak,count(*) AS days

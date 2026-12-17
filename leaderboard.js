@@ -80,7 +80,7 @@ function render() {
   get("name").textContent = self ? label(self) : "Community totals";
   get("avatar").replaceChildren(...(self ? [avatar(me)] : []));
   get("key").textContent = self ? (sample ? "Demo ID " : "Public ID ")+me : data[0].participants+" reporting IDs";
-  get("edit").hidden = !sample || !self;
+
   get("metrics").replaceChildren();
   for (const [key,title] of Object.entries(metrics)) {
     const row = mine(key) || data.find(r=>r.metric===key);
@@ -117,7 +117,7 @@ get("edit").onclick = () => {
   const form = get("editor");
   form.hidden = !form.hidden;
   get("edit").setAttribute("aria-expanded",String(!form.hidden));
-  get("nickname").value = mine(metric).nickname;
+  get("nickname").value = mine(metric)?.nickname || "";
   if (!form.hidden) get("nickname").focus();
 };
 function preview(nickname) {
@@ -126,8 +126,34 @@ function preview(nickname) {
   page=Math.floor(data.filter(r=>r.metric===metric).findIndex(r=>r.id===me)/limit);
   render();
 }
-get("editor").onsubmit = event => { event.preventDefault(); preview(get("nickname").value); };
-get("clear").onclick = () => preview("");
+// The browser only proposes a public nickname. The running app asks the
+// user to confirm its own ID, then signs and submits directly to the Worker.
+async function propose(name) {
+  if (sample) return preview(name);
+  const reply = get("reply");
+  const controls = [get("nickname"), get("propose"), get("clear"), get("edit")];
+  controls.forEach(el => el.disabled = true);
+  reply.textContent = "Check TokenMon for a confirmation dialog. If prompted, allow this site to connect to the app on this device.";
+  try {
+    const response = await fetch("http://127.0.0.1:47292/nickname", {
+      method: "POST", credentials: "omit", redirect: "error", referrerPolicy: "no-referrer",
+      headers: {"X-TokenMon-Nickname": "name=" + name}, signal: AbortSignal.timeout(80000)
+    });
+    if (response.status === 403) {
+      reply.textContent = "Change cancelled or expired.";
+    } else if (response.status === 202) {
+      reply.textContent = "Change queued. Refresh in a moment. Your name appears once your ID has reported usage.";
+    } else {
+      reply.textContent = "Couldn’t queue the change. Try again from TokenMon Settings → Data.";
+    }
+  } catch {
+    reply.textContent = "Couldn’t reach TokenMon. Open the latest app with sharing enabled, or set your nickname directly in Settings → Data.";
+  } finally {
+    controls.forEach(el => el.disabled = false);
+  }
+}
+get("editor").onsubmit = event => { event.preventDefault(); propose(get("nickname").value); };
+get("clear").onclick = () => propose("");
 
 async function init() {
   const fragment=new URLSearchParams(location.hash.slice(1));
@@ -140,11 +166,11 @@ async function init() {
     return;
   }
   const end=new Date();
-  end.setUTCDate(end.getUTCDate()-1);
+
   const start=new Date(end);
   start.setUTCDate(end.getUTCDate()-6);
   const fmt=new Intl.DateTimeFormat("en",{month:"short",day:"numeric",year:"numeric",timeZone:"UTC"});
-  get("dates").textContent=fmt.formatRange(start,end)+" · Seven complete days · UTC";
+  get("dates").textContent=fmt.formatRange(start,end)+" · Last 7 days including today · UTC";
   sample=!personal && new URLSearchParams(location.search).has("preview");
   if (!sample) {
     try {
@@ -156,7 +182,7 @@ async function init() {
       get("weekly").hidden=false;
       get("badge").textContent="Public reports";
       get("notice").textContent=!data.length ? "No reports for this week yet." :
-        me && !mine(metric) ? "No completed days for your ID this week. Showing public standings." :
+        me && !mine(metric) ? "No reports for your ID this week. Showing public standings." :
         "Opt-in reports · Top 100 per metric"+(me ? " and your place" : "");
     } catch {
       if (personal) {
@@ -169,11 +195,15 @@ async function init() {
     }
   }
   if (sample) {
+    get("edit").textContent="Try a nickname";
+    get("propose").textContent="Preview name";
+    get("explain").textContent="This sample name stays in the page until you reload. No changes are sent to the app.";
     data=examples();
     me=data[6].id;
     get("badge").textContent="Preview";
     get("notice").textContent="Sample data only. Try a nickname or select a metric to see how this example compares. Nothing is published.";
   }
+  get("profile").hidden=false;
   render();
 }
 init();
