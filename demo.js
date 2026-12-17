@@ -62,7 +62,6 @@
     ? `${MONTHS[first.getMonth()]} ${first.getDate()} – ${last.getDate()}`
     : `${MONTHS[first.getMonth()]} ${first.getDate()} – ${MON3[last.getMonth()]} ${last.getDate()}`;
   const nextHour = (hours) => { const d = new Date(); d.setMinutes(0, 0, 0); return new Date(d.getTime() + hours * 3600000); };
-  const mondayOfWeek = (d) => addDays(d, -((d.getDay() + 6) % 7));
 
   /* ---------- Small builders ---------- */
   const img = (src, cls = "") => `<img src="${src}" alt="" class="${cls}" draggable="false">`;
@@ -91,106 +90,136 @@
       ${caption ? `<div class="tm-reset">${caption}</div>` : ""}
     </div>`;
 
-  // A single view preference follows the user across provider tabs.
-  let fullWeek = false;
+  // Usage | Forecast is shared across every provider panel (resets to Usage on reload).
+  let budgetView = "usage";
   const offsets = new Map();
   const weekly = 100 / 7;
-  const earlierDays = [8, 3, 2, 8, 15, 19, 8, 9, 11, 6, 10, 4, 8, 5];
-  const budgetCard = (id, values, used, elapsedDays = values.length, daily = weekly) => {
+  const earlierDays = [8, 3, 2, 8, 15, 19, 8];
+  const sameDay = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+  const dayIndex = (first, d) => Math.round((d - first) / DAY);
+
+  // Daily Budget: first bar = first day of the provider window, exactly 7 bars.
+  // Forecast = pour-over, last day first, red/yellow free-% labels (wireframe).
+  const budgetCard = ({ id, first, values, used, daily = weekly, accent, groupLabel = "" }) => {
     const offset = offsets.get(id) || 0;
-    const start = (fullWeek ? 1 - values.length : -6) - 7 * offset;
-    const first = addDays(today, start);
-    const headroom = daily * elapsedDays - used;
+    const current = offset === 0;
+    const view = current ? budgetView : "usage";
+    const pageFirst = addDays(first, -7 * offset);
+    const days = Array.from({ length: 7 }, (_, i) => {
+      const d = addDays(pageFirst, i);
+      const future = d > today;
+      let spent = 0;
+      if (current) {
+        const idx = dayIndex(first, d);
+        if (idx >= 0 && idx < values.length) spent = values[idx] ?? 0;
+      } else if (!future) {
+        spent = earlierDays[i] ?? 0;
+      }
+      return { d, spent, future, isToday: sameDay(d, today) };
+    });
+    const elapsed = days.filter((x) => !x.future).length || 1;
+    const earned = daily * elapsed;
+    const overflow = Math.max(0, used - earned);
+    const headroom = earned - used;
     const period = daily === weekly ? "week" : "month";
-    const pace = headroom < 0 ? `Over by ${(-headroom).toFixed(1)}%: ease off to last all ${period}`
+    const pace = headroom < 0 ? `Over by ${overflow.toFixed(1)}%: ease off to last all ${period}`
       : headroom < 0.05 ? "On pace: nothing extra to use today"
       : `Use up to ${headroom.toFixed(1)}% more today to last all ${period}`;
-    const fraction = values.at(-1) / daily;
-    const tone = headroom <= 0 || fraction >= 1 ? "risk" : fraction >= 0.8 ? "warning" : "good";
-    const stems = Array.from({length: 7}, (_, i) => {
-      const ahead = start + i;
-      const day = addDays(today, ahead);
-      const index = values.length - 1 + ahead;
-      const value = index < 0 ? earlierDays.at(index) : values[index];
-      const prior = !offset && index < 0 && daily === weekly;
-      const future = ahead > 0;
-      const covered = used + used / elapsedDays * ahead <= 100;
-      const forecast = covered ? "On track" : "At risk";
-      const label = future ? (covered ? "✓" : "×") : Math.round(value) + "%";
-      const hint = future ? `${forecast} · ≈${(used / elapsedDays).toFixed(1)}% / 24h` : `${value}% used`;
-      const fill = value ? Math.min(68, Math.max(6, 68 * value / daily)) : 0;
-      return `<div class="tm-stem${future ? " is-future " + (covered ? "good" : "risk") : ""}" title="${day.toDateString()} · ${hint}">
-        <div class="tm-stem__track">${value ? `<i style="--c:${C[id]};--h:${fill}px;--i:${i * 45}ms;opacity:${prior ? 0.45 : 1}"></i>` : ""}</div>
-        <div class="tm-stem__labels"><span aria-label="${hint}">${label}</span><span>${WD[day.getDay()].slice(0, 2)}</span></div>
+    const todaySpent = days.find((x) => x.isToday)?.spent ?? 0;
+    const usedFrac = headroom <= 0 ? 1 : todaySpent / daily;
+    const tone = usedFrac >= 1 ? "risk" : usedFrac >= 0.8 ? "warning" : "good";
+    const futureDays = days.filter((x) => x.future);
+    const pourOrder = [...futureDays].reverse();
+
+    const stems = days.map((day, i) => {
+      let fill = 0;
+      let fillColor = accent;
+      let label = "0%";
+      let labelTone = "";
+      let opacity = 1;
+      if (!day.future) {
+        const frac = day.spent / daily;
+        fill = day.spent > 0.05 ? Math.min(68, Math.max(6, 68 * frac)) : 0;
+        label = `${Math.round(day.spent)}%`;
+      } else if (view === "usage") {
+        opacity = 0.5;
+        label = "0%";
+      } else {
+        const rank = pourOrder.findIndex((x) => sameDay(x.d, day.d));
+        const eaten = Math.min(daily, Math.max(0, overflow - daily * rank));
+        const free = daily - eaten;
+        fill = eaten > 0.05 ? Math.min(68, Math.max(6, 68 * eaten / daily)) : 0;
+        fillColor = free <= 0.05 ? "var(--risk)" : "var(--warning)";
+        label = `${Math.round(free)}%`;
+        opacity = 0.9;
+        labelTone = free <= 0.05 ? "risk" : eaten > 0.05 ? "warning" : "good";
+      }
+      const fillStyle = view === "forecast" && day.future && fill
+        ? `--c:color-mix(in srgb, ${fillColor} 27%, var(--mac-card));--h:${fill}px;--i:${i * 45}ms`
+        : `--c:${fillColor};--h:${fill}px;--i:${i * 45}ms`;
+      return `<div class="tm-stem${day.future ? ` is-future ${labelTone}` : ""}${day.isToday ? " is-today" : ""}">
+        <div class="tm-stem__track">${fill ? `<i style="${fillStyle}"></i>` : ""}</div>
+        <div class="tm-stem__labels" style="opacity:${opacity}"><span>${label}</span><span>${WD[day.d.getDay()].slice(0, 2)}</span></div>
       </div>`;
     }).join("");
-    return card(`
+
+    const subtitle = groupLabel ? `<div class="tm-caption">${groupLabel}</div>` : "";
+    return `<div class="tm-card" data-budget="${id}">
       <div class="tm-section-row">${section("Daily Budget")}<span class="tm-digit">${daily.toFixed(1)}%</span><span class="tm-spacer"></span>
         <div class="tm-mode" role="group" aria-label="Budget view">
-          <button data-view="rolling" aria-pressed="${!fullWeek}">Last 7 days</button>
-          <button data-view="full" aria-pressed="${fullWeek}">Full week</button>
+          <button data-view="usage" aria-pressed="${view === "usage"}" title="What was used each day; days ahead stay empty">Usage</button>
+          <button data-view="forecast" aria-pressed="${view === "forecast"}" ${current ? "" : "disabled"} title="${current ? "How much of each day ahead is already used up" : "Forecast applies to the current window"}">Forecast</button>
         </div>
       </div>
+      ${subtitle}
       <div class="tm-nav">
-        <button data-page="1" aria-label="Previous week" ${offset === 1 ? "disabled" : ""}>${icon("chevron-left")}</button>
-        <b class="tm-digit">${rangeLabel(first, addDays(first, 6))}</b>
-        <button data-page="-1" aria-label="Next week" ${offset ? "" : "disabled"}>${icon("chevron-right")}</button>
+        <button data-page="1" aria-label="Previous week" ${offset >= 1 ? "disabled" : ""}>${icon("chevron-left")}</button>
+        <b class="tm-digit">${rangeLabel(pageFirst, addDays(pageFirst, 6))}</b>
+        <button data-page="-1" aria-label="Next week" ${current ? "disabled" : ""}>${icon("chevron-right")}</button>
       </div>
       <div class="tm-stems">${stems}</div>
-      ${offset ? "" : `<div class="tm-pace ${tone}">${pace}</div>`}`);
+      ${current ? `<div class="tm-pace ${tone}">${pace}</div>` : ""}
+    </div>`;
   };
 
-  /* ---------- Sample snapshots ---------- */
+  /* ---------- Sample snapshots (wireframe numbers, dates relative to today) ---------- */
   const M = 100 / 30;
 
-  const claudeReset = at(addDays(today, 2), 10);
-  const claude = { five: 18, week: 42, values: [9, 11, 6, 10, 6] };
+  const claudeReset = at(addDays(today, 3), 1);
+  const claudeFirst = addDays(today, -4);
+  const claude = { five: 30, week: 69, values: [9, 17, 18, 18, 6], first: claudeFirst };
 
   const grokReset = at(addDays(today, 3), 16);
-  const grok = { used: 71, products: [["Chat", 38, P.chat], ["Build", 21, P.build], ["API", 8, P.api], ["Imagine", 4, P.imagine]], values: [17, 22, 14, 18] };
+  const grokFirst = addDays(today, -3);
+  const grok = { used: 71, products: [["Chat", 38, P.chat], ["Build", 21, P.build], ["API", 8, P.api], ["Imagine", 4, P.imagine]], values: [17, 22, 14, 18], first: grokFirst };
 
   const cursorStart = addDays(today, -18);
   const cursorReset = at(addDays(today, 12), 9);
-  const weekStart = mondayOfWeek(today);
+  const cursorPage = Math.floor(Math.round((today - cursorStart) / DAY) / 7);
+  const cursorFirst = addDays(cursorStart, cursorPage * 7);
+  const cursorElapsed = dayIndex(cursorFirst, today) + 1;
   const cursorWeek = [3.1, 4.6, 2.2, 3.8, 5.1, 1.4, 2.9];
-  const cursor = { pools: [["Total", 57], ["Auto + Composer", 41], ["API (Other Models)", 16]] };
+  const cursor = { pools: [["Total", 57], ["Auto + Composer", 41], ["API (Other Models)", 16]], values: cursorWeek.slice(0, cursorElapsed), first: cursorFirst };
 
-  const ocStart = addDays(today, -10);
-  const ocWeek = [2.4, 1.1, 3.6, 2.8, 1.9, 0.8, 2.2];
-  const opencode = { five: 12, week: 38, month: 22 };
+  const grokbotReset = at(addDays(today, 6), 12, 25);
+  const grokbotFirst = addDays(today, -1);
+  const grokbot = { used: 21, values: [11, 10], first: grokbotFirst };
 
-  const grokbotReset = at(addDays(today, 6), 18);
-  const grokbot = { used: 21, values: [12, 9] };
+  const chatgpt = { week: 23, values: [11, 12], first: addDays(today, -1), reset: at(addDays(today, 6), 6, 25) };
 
-  const chatgpt = { week: 23, values: [11, 12], reset: at(addDays(today, 6), 6, 25) };
-  const openrouter = { used: 24 };
-
-  const elapsed = (start) => Math.round((today - start) / DAY) + 1;
-  const weekValuesThroughToday = (week) => week.slice(0, Math.round((today - weekStart) / DAY) + 1);
+  const geminiGroups = [
+    {
+      id: "gemini-g1", name: "Gemini Models", five: 0, week: 43, first: addDays(today, -4),
+      values: [10, 12, 9, 7, 5], reset: at(addDays(today, 3), 10),
+    },
+    {
+      id: "gemini-g2", name: "Claude and GPT Models", five: 8, week: 22, first: addDays(today, -2),
+      values: [6, 11, 5], reset: at(addDays(today, 5), 9),
+    },
+  ];
 
   /* ---------- Panels ---------- */
   const PANELS = {
-    overview: () => {
-      const ovCard = (p, name, meta, pct, color, reset) => card(`
-        <div class="tm-hrow"><span class="tm-hlabel">${img(LOGO[p])}<span class="tm-title">${name}</span></span><span class="tm-meta tm-meta--upper">— ${meta}</span><span class="tm-spacer"></span><span class="tm-digit">${pct}% Used</span></div>
-        ${bar(pct, color)}
-        <div class="tm-reset">${reset ? resetCaption(reset) : "$57.00 left"}</div>
-        ${p === "gemini" ? "" : signOut()}`);
-      return `
-        <div class="tm-hrow">
-          <span class="tm-hlabel">${img(LOGO.tokenmon, "tm-mark")}<span class="tm-title">TokenMon</span></span>
-          <span class="tm-spacer"></span><span class="tm-version">v1.16.4</span>${controls}
-        </div>
-        ${ovCard("grok", "Grok", "Weekly", grok.used, C.grok, grokReset)}
-        ${ovCard("cursor", "Cursor", "Monthly", 57, C.cursor, cursorReset)}
-        ${ovCard("opencode", "OpenCode", "Monthly", opencode.month, C.opencode, at(addDays(today, 20), 0))}
-        ${ovCard("claude", "Claude", "Weekly", claude.week, C.claude, claudeReset)}
-        ${ovCard("chatgpt", "ChatGPT", "Weekly", chatgpt.week, C.chatgpt, chatgpt.reset)}
-        ${ovCard("openrouter", "OpenRouter", "Credits", openrouter.used, C.openrouter, null)}
-        ${ovCard("grokbot", "Grokbot", "Weekly", grokbot.used, C.grokbot, grokbotReset)}
-        ${ovCard("gemini", "Gemini", "Weekly", 12, C.gemini, at(addDays(today, 4), 10))}`;
-    },
-
     grok: () => `
       ${header("grok", "SuperGrok")}
       ${card(`
@@ -201,53 +230,7 @@
         ${section("Usage Breakdown")}
         <div class="tm-seg">${grok.products.map(([, v, c]) => `<i style="--c:${c}" data-w="${v * 100 / grok.used}"></i>`).join("")}</div>
         <div class="tm-cats">${grok.products.map(([n, v, c]) => `<span class="tm-cat tm-body"><i style="--c:${c}"></i><b>${n}</b><span class="tm-digit">${v}%</span></span>`).join("")}</div>`)}
-      ${budgetCard("grok", grok.values, grok.used)}
-      ${signOut()}`,
-
-    cursor: () => `
-      ${header("cursor", "Cursor", "Cursor Pro")}
-      ${card(`${section("Usage Pool Monthly")}${cursor.pools.map(([l, v]) => track(l, v, C.cursor, resetCaption(cursorReset))).join("")}`)}
-      ${budgetCard("cursor", weekValuesThroughToday(cursorWeek), 57, elapsed(cursorStart), M)}
-      ${signOut()}`,
-
-    opencode: () => `
-      ${header("opencode", "OpenCode Go")}
-      ${card(`${section("Usage Pool Mixed")}
-        ${track("5-Hour", opencode.five, C.opencode, resetCaption(nextHour(3)))}
-        ${track("Weekly", opencode.week, C.opencode, resetCaption(at(addDays(today, 4), 0)))}
-        ${track("Monthly", opencode.month, C.opencode, resetCaption(at(addDays(today, 20), 0)))}`)}
-      ${budgetCard("opencode", weekValuesThroughToday(ocWeek), opencode.month, elapsed(ocStart), M)}
-`,
-
-    claude: () => `
-      ${header("claude", "Claude")}
-      ${card(`${section("Usage Pool Mixed")}
-        ${track("5-Hour Window", claude.five, C.claude, resetCaption(nextHour(2)))}
-        ${track("Weekly", claude.week, C.claude, resetCaption(claudeReset))}`)}
-      ${budgetCard("claude", claude.values, claude.week)}
-      ${signOut(2)}`,
-
-    chatgpt: () => `
-      ${header("chatgpt", "ChatGPT", "Prolite")}
-      ${card(`${section("Usage Pool Weekly")}
-        ${track("Weekly", chatgpt.week, C.chatgpt, resetCaption(chatgpt.reset))}`)}
-      ${budgetCard("chatgpt", chatgpt.values, chatgpt.week)}
-      ${signOut(1)}`,
-
-    gemini: () => `
-      ${header("gemini", "Gemini")}
-      ${card(`${section("Gemini Models")}
-        ${track("5-Hour Window", 0, C.gemini, resetCaption(nextHour(3)))}
-        ${track("Weekly", 12, C.gemini, resetCaption(at(addDays(today, 4), 10)))}`)}
-      ${card(`${section("Claude and GPT Models")}
-        ${track("5-Hour Window", 8, C.gemini, resetCaption(nextHour(2)))}
-        ${track("Weekly", 29, C.gemini, resetCaption(at(addDays(today, 3), 9)))}`)}`,
-
-    openrouter: () => `
-      ${header("openrouter", "OpenRouter", "Account credits")}
-      ${card(`${sectionRow("Credit Budget", `${openrouter.used}% Used`)}
-        ${track("Credits used", openrouter.used, C.openrouter, "$18.00 of $75.00 · $57.00 left", false)}`)}
-      ${budgetCard("openrouter", [5, 7, 4, 8], openrouter.used)}
+      ${budgetCard({ id: "grok", first: grok.first, values: grok.values, used: grok.used, accent: C.grok })}
       ${signOut()}`,
 
     grokbot: () => `
@@ -255,33 +238,62 @@
       ${card(`${sectionRow("Usage Pool Weekly", `${grokbot.used}% Used`)}
         <div class="tm-caption">via Cursor</div>
         ${track("Weekly", grokbot.used, C.grokbot, resetCaption(grokbotReset), false)}`)}
-      ${budgetCard("grokbot", grokbot.values, grokbot.used)}
+      ${budgetCard({ id: "grokbot", first: grokbot.first, values: grokbot.values, used: grokbot.used, accent: C.grokbot })}
       ${signOut()}`,
+
+    cursor: () => `
+      ${header("cursor", "Cursor", "Cursor Pro")}
+      ${card(`${section("Usage Pool Monthly")}${cursor.pools.map(([l, v]) => track(l, v, C.cursor, resetCaption(cursorReset))).join("")}`)}
+      ${budgetCard({ id: "cursor", first: cursor.first, values: cursor.values, used: 57, daily: M, accent: C.cursor })}
+      ${signOut()}`,
+
+    claude: () => `
+      ${header("claude", "Claude")}
+      ${card(`${section("Usage Pool Mixed")}
+        ${track("5-Hour Window", claude.five, C.claude, resetCaption(nextHour(2)))}
+        ${track("Weekly", claude.week, C.claude, resetCaption(claudeReset))}`)}
+      ${budgetCard({ id: "claude", first: claude.first, values: claude.values, used: claude.week, accent: C.claude })}
+      ${signOut(2)}`,
+
+    chatgpt: () => `
+      ${header("chatgpt", "ChatGPT", "Prolite")}
+      ${card(`${section("Usage Pool Weekly")}
+        ${track("Weekly", chatgpt.week, C.chatgpt, resetCaption(chatgpt.reset))}`)}
+      ${budgetCard({ id: "chatgpt", first: chatgpt.first, values: chatgpt.values, used: chatgpt.week, accent: C.chatgpt })}
+      ${signOut(1)}`,
+
+    gemini: () => `
+      ${header("gemini", "Gemini")}
+      ${geminiGroups.map((g) => `
+        ${card(`${section(g.name)}
+          ${track("5-Hour Window", g.five, C.gemini, resetCaption(nextHour(g.five ? 2 : 3)))}
+          ${track("Weekly", g.week, C.gemini, resetCaption(g.reset))}`)}
+        ${budgetCard({ id: g.id, first: g.first, values: g.values, used: g.week, accent: C.gemini, groupLabel: g.name })}`).join("")}`,
   };
 
-  /* ---------- Switcher (4 per row, padded with empty cells) ---------- */
+  /* ---------- Switcher: two rows of three (no All / overview) ---------- */
   const TABS = [
-    ["overview", "All"], ["grok", "Grok"], ["cursor", "Cursor"], ["opencode", "OpenCode"],
-    ["claude", "Claude"], ["chatgpt", "ChatGPT"], ["openrouter", "OpenRouter"], ["grokbot", "Grokbot"], ["gemini", "Gemini"],
+    ["grok", "Grok"], ["grokbot", "Grokbot"], ["cursor", "Cursor"],
+    ["claude", "Claude"], ["chatgpt", "ChatGPT"], ["gemini", "Gemini"],
   ];
   const tabsEl = $("#tmTabs");
   const content = $("#tmContent");
   const desk = $("#desk");
   const panel = $("#tmPanel");
   const stage = desk.closest(".stage");
-  const ACCENT = { gemini: C.gemini, overview: "var(--claude)", grok: "var(--grok)", cursor: "var(--cursor)", opencode: "var(--opencode)", claude: "var(--claude)", chatgpt: "var(--chatgpt)", openrouter: "var(--openrouter)", grokbot: "var(--grokbot)" };
+  const ACCENT = { gemini: C.gemini, grok: "var(--grok)", cursor: "var(--cursor)", claude: "var(--claude)", chatgpt: "var(--chatgpt)", grokbot: "var(--grokbot)" };
 
   const rows = [];
-  for (let i = 0; i < TABS.length; i += 4) rows.push(TABS.slice(i, i + 4));
+  for (let i = 0; i < TABS.length; i += 3) rows.push(TABS.slice(i, i + 3));
   tabsEl.innerHTML = rows.map((row) => `<div class="tm-switcher__row">${row.map(([id, label]) => `
     <button class="tm-tab" type="button" role="tab" aria-selected="false" data-id="${id}">
-      ${id === "overview" ? "" : img(LOGO[id])}<span>${label}</span>
+      ${img(LOGO[id])}<span>${label}</span>
     </button>`).join("")}</div>`).join("");
   const tabEls = Array.from(tabsEl.querySelectorAll(".tm-tab"));
 
   /* ---------- Menu bar graphs ---------- */
   const statusEl = $("#statusItem");
-  const STATUS = [["grok", grok.used, C.grok], ["claude", claude.five, C.claude], ["chatgpt", chatgpt.week, C.chatgpt], ["gemini", 0, C.gemini]];
+  const STATUS = [["grok", grok.used, C.grok], ["claude", claude.five, C.claude], ["chatgpt", chatgpt.week, C.chatgpt], ["gemini", geminiGroups[0].week, C.gemini]];
   statusEl.innerHTML = STATUS.map(([id, pct, c]) => `
     <button class="status__seg" type="button" data-id="${id}" aria-label="${TABS.find(([key]) => key === id)[1]} ${pct}% used">
       ${img(LOGO[id])}<span class="status__pct">${pct}%</span><span class="status__bar"><i style="--c:${c}" data-w="${pct}"></i></span>
@@ -311,22 +323,29 @@
     fillBars(content);
   };
 
-  const changeBudget = button => {
-    const {view, page} = button.dataset;
+  const changeBudget = (button) => {
+    const { view, page } = button.dataset;
     if (button.disabled || button.getAttribute("aria-pressed") === "true") return;
-    if (view) fullWeek = view === "full";
-    if (page) offsets.set(current, (offsets.get(current) || 0) + Number(page));
-    // Replace only the budget card so the usage tracks do not replay.
+    if (view) budgetView = view;
+    if (page) {
+      const budgetId = button.dataset.budget || button.closest("[data-budget]")?.dataset.budget || current;
+      offsets.set(budgetId, Math.max(0, (offsets.get(budgetId) || 0) + Number(page)));
+    }
+    // Rebuild the whole panel so Gemini's paired charts stay in sync with the shared toggle.
+    const focused = button === document.activeElement;
     const next = document.createElement("template");
     next.innerHTML = PANELS[current]();
-    const card = button.closest(".tm-card");
-    const replacement = next.content.querySelector(".tm-mode").closest(".tm-card");
-    const focused = button === document.activeElement;
-    card.replaceWith(replacement);
-    if (focused) replacement.querySelector(view ? '[aria-pressed="true"]' : ".tm-nav button:enabled").focus({preventScroll: true});
-    fillBars(replacement);
+    content.innerHTML = "";
+    content.append(...next.content.childNodes);
+    if (focused) {
+      const target = view
+        ? content.querySelector(`.tm-mode [data-view="${budgetView}"]`)
+        : content.querySelector(".tm-nav button:enabled");
+      target?.focus({ preventScroll: true });
+    }
+    fillBars(content);
   };
-  content.addEventListener("click", event => {
+  content.addEventListener("click", (event) => {
     const button = event.target.closest("[data-view], [data-page]");
     if (button) changeBudget(button);
   });
@@ -341,7 +360,7 @@
 
   /* ---------- Demo cursor walks through the tabs ---------- */
   const cursorEl = $("#fakeCursor");
-  const tour = ["chatgpt", "full", "grok", "claude", "rolling", "gemini", "overview", "cursor", "opencode", "grokbot", "openrouter"];
+  const tour = ["grok", "grokbot", "cursor", "claude", "forecast", "chatgpt", "usage", "gemini"];
   let step = 0;
   let timer = 0;
   let inView = true;
@@ -405,7 +424,7 @@
     cursorEl.style.setProperty("--cy", `${d.height * 0.8}px`);
   });
 
-  select("chatgpt");
+  select("grok");
   fillBars(statusEl);
   step = 1;
 })();
