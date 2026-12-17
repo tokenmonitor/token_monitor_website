@@ -98,9 +98,13 @@
   const sameDay = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
   const dayIndex = (first, d) => Math.round((d - first) / DAY);
 
+  // Matches tokenmon-ui percent_label: round, floor at 0.
+  const pctLabel = (p) => `${Math.max(0, Math.round(p))}%`;
+
   // Daily Budget: first bar = first day of the provider window, exactly 7 bars.
-  // Forecast = pour-over, last day first, red/yellow free-% labels (wireframe).
-  const budgetCard = ({ id, first, values, used, daily = weekly, accent, groupLabel = "" }) => {
+  // Usage: past/today = spent; days ahead = empty 0%.
+  // Forecast: same past bars; days ahead = pour-over last-day-first (app common.rs).
+  const budgetCard = ({ id, first, values, used, daily = weekly, accent, groupLabel = "", laterDays = 0 }) => {
     const offset = offsets.get(id) || 0;
     const current = offset === 0;
     const view = current ? budgetView : "usage";
@@ -115,7 +119,7 @@
       } else if (!future) {
         spent = earlierDays[i] ?? 0;
       }
-      return { d, spent, future, isToday: sameDay(d, today) };
+      return { d, spent, future, isToday: sameDay(d, today), eaten: 0 };
     });
     const elapsed = days.filter((x) => !x.future).length || 1;
     const earned = daily * elapsed;
@@ -128,8 +132,17 @@
     const todaySpent = days.find((x) => x.isToday)?.spent ?? 0;
     const usedFrac = headroom <= 0 ? 1 : todaySpent / daily;
     const tone = usedFrac >= 1 ? "risk" : usedFrac >= 0.8 ? "warning" : "good";
-    const futureDays = days.filter((x) => x.future);
-    const pourOrder = [...futureDays].reverse();
+
+    // Pour overspend into later_days of a monthly page first, then last bar backwards.
+    if (current) {
+      let left = Math.max(0, overflow - daily * laterDays);
+      for (let i = days.length - 1; i >= 0; i--) {
+        if (!days[i].future) break;
+        const eaten = Math.min(daily, left);
+        left -= eaten;
+        days[i].eaten = eaten;
+      }
+    }
 
     const stems = days.map((day, i) => {
       let fill = 0;
@@ -137,29 +150,31 @@
       let label = "0%";
       let labelTone = "";
       let opacity = 1;
+      let forecastFill = false;
       if (!day.future) {
+        // Usage and Forecast share the measured bars.
         const frac = day.spent / daily;
         fill = day.spent > 0.05 ? Math.min(68, Math.max(6, 68 * frac)) : 0;
-        label = `${Math.round(day.spent)}%`;
+        label = pctLabel(day.spent);
       } else if (view === "usage") {
         opacity = 0.5;
         label = "0%";
       } else {
-        const rank = pourOrder.findIndex((x) => sameDay(x.d, day.d));
-        const eaten = Math.min(daily, Math.max(0, overflow - daily * rank));
-        const free = daily - eaten;
-        fill = eaten > 0.05 ? Math.min(68, Math.max(6, 68 * eaten / daily)) : 0;
+        // Forecast: label = free %; yellow/red fill = poured overspend.
+        const free = Math.max(0, daily - day.eaten);
+        fill = day.eaten > 0.05 ? Math.min(68, Math.max(6, 68 * day.eaten / daily)) : 0;
         fillColor = free <= 0.05 ? "var(--risk)" : "var(--warning)";
-        label = `${Math.round(free)}%`;
+        label = pctLabel(free);
         opacity = 0.9;
-        labelTone = free <= 0.05 ? "risk" : eaten > 0.05 ? "warning" : "good";
+        labelTone = free <= 0.05 ? "risk" : day.eaten > 0.05 ? "warning" : "good";
+        forecastFill = fill > 0;
       }
-      const fillStyle = view === "forecast" && day.future && fill
+      const fillStyle = forecastFill
         ? `--c:color-mix(in srgb, ${fillColor} 27%, var(--mac-card));--h:${fill}px;--i:${i * 45}ms`
         : `--c:${fillColor};--h:${fill}px;--i:${i * 45}ms`;
-      return `<div class="tm-stem${day.future ? ` is-future ${labelTone}` : ""}${day.isToday ? " is-today" : ""}">
+      return `<div class="tm-stem${day.future ? ` is-future ${labelTone}` : ""}${day.isToday ? " is-today" : ""}" data-day="${day.future ? (view === "forecast" ? "forecast" : "usage-future") : "usage"}">
         <div class="tm-stem__track">${fill ? `<i style="${fillStyle}"></i>` : ""}</div>
-        <div class="tm-stem__labels" style="opacity:${opacity}"><span>${label}</span><span>${WD[day.d.getDay()].slice(0, 2)}</span></div>
+        <div class="tm-stem__labels" style="opacity:${opacity}"><span class="tm-stem__pct">${label}</span><span>${WD[day.d.getDay()].slice(0, 2)}</span></div>
       </div>`;
     }).join("");
 
@@ -167,27 +182,29 @@
     return `<div class="tm-card" data-budget="${id}">
       <div class="tm-section-row">${section("Daily Budget")}<span class="tm-digit">${daily.toFixed(1)}%</span><span class="tm-spacer"></span>
         <div class="tm-mode" role="group" aria-label="Budget view">
-          <button data-view="usage" aria-pressed="${view === "usage"}" title="What was used each day; days ahead stay empty">Usage</button>
-          <button data-view="forecast" aria-pressed="${view === "forecast"}" ${current ? "" : "disabled"} title="${current ? "How much of each day ahead is already used up" : "Forecast applies to the current window"}">Forecast</button>
+          <button type="button" data-view="usage" aria-pressed="${view === "usage"}" title="What was used each day; days ahead stay empty">Usage</button>
+          <button type="button" data-view="forecast" aria-pressed="${view === "forecast"}" ${current ? "" : "disabled"} title="${current ? "How much of each day ahead is already used up" : "Forecast applies to the current window"}">Forecast</button>
         </div>
       </div>
       ${subtitle}
       <div class="tm-nav">
-        <button data-page="1" aria-label="Previous week" ${offset >= 1 ? "disabled" : ""}>${icon("chevron-left")}</button>
+        <button type="button" data-page="1" aria-label="Previous week" ${offset >= 1 ? "disabled" : ""}>${icon("chevron-left")}</button>
         <b class="tm-digit">${rangeLabel(pageFirst, addDays(pageFirst, 6))}</b>
-        <button data-page="-1" aria-label="Next week" ${current ? "disabled" : ""}>${icon("chevron-right")}</button>
+        <button type="button" data-page="-1" aria-label="Next week" ${current ? "disabled" : ""}>${icon("chevron-right")}</button>
       </div>
       <div class="tm-stems">${stems}</div>
       ${current ? `<div class="tm-pace ${tone}">${pace}</div>` : ""}
     </div>`;
   };
 
-  /* ---------- Sample snapshots (wireframe numbers, dates relative to today) ---------- */
+  /* ---------- Sample snapshots (relative to today; several over pace so Forecast pours) ---------- */
   const M = 100 / 30;
 
-  const claudeReset = at(addDays(today, 3), 1);
-  const claudeFirst = addDays(today, -4);
-  const claude = { five: 30, week: 69, values: [9, 17, 18, 18, 6], first: claudeFirst };
+  // Same shape as tokenmon-ui forecast_pours_overspend_into_the_last_day_first:
+  // three days in, ~17% over pace → last day empty, previous partial, earlier free.
+  const claudeReset = at(addDays(today, 4), 1);
+  const claudeFirst = addDays(today, -2);
+  const claude = { five: 30, week: 60, values: [21, 19, 20], first: claudeFirst };
 
   const grokReset = at(addDays(today, 3), 16);
   const grokFirst = addDays(today, -3);
@@ -199,18 +216,27 @@
   const cursorFirst = addDays(cursorStart, cursorPage * 7);
   const cursorElapsed = dayIndex(cursorFirst, today) + 1;
   const cursorWeek = [3.1, 4.6, 2.2, 3.8, 5.1, 1.4, 2.9];
-  const cursor = { pools: [["Total", 57], ["Auto + Composer", 41], ["API (Other Models)", 16]], values: cursorWeek.slice(0, cursorElapsed), first: cursorFirst };
+  const cursorCycleEnd = addDays(cursorStart, 29);
+  const cursorPageEnd = addDays(cursorFirst, 6);
+  const cursorLater = Math.max(0, dayIndex(cursorPageEnd, cursorCycleEnd));
+  const cursor = {
+    pools: [["Total", 57], ["Auto + Composer", 41], ["API (Other Models)", 16]],
+    values: cursorWeek.slice(0, cursorElapsed),
+    first: cursorFirst,
+    laterDays: cursorLater,
+  };
 
+  // On pace: Forecast future labels flip from 0% to the full daily share (green).
   const grokbotReset = at(addDays(today, 6), 12, 25);
   const grokbotFirst = addDays(today, -1);
   const grokbot = { used: 21, values: [11, 10], first: grokbotFirst };
 
-  const chatgpt = { week: 23, values: [11, 12], first: addDays(today, -1), reset: at(addDays(today, 6), 6, 25) };
+  const chatgpt = { week: 55, values: [18, 22, 15], first: addDays(today, -2), reset: at(addDays(today, 5), 6, 25) };
 
   const geminiGroups = [
     {
-      id: "gemini-g1", name: "Gemini Models", five: 0, week: 43, first: addDays(today, -4),
-      values: [10, 12, 9, 7, 5], reset: at(addDays(today, 3), 10),
+      id: "gemini-g1", name: "Gemini Models", five: 0, week: 60, first: addDays(today, -2),
+      values: [21, 19, 20], reset: at(addDays(today, 4), 10),
     },
     {
       id: "gemini-g2", name: "Claude and GPT Models", five: 8, week: 22, first: addDays(today, -2),
@@ -244,7 +270,7 @@
     cursor: () => `
       ${header("cursor", "Cursor", "Cursor Pro")}
       ${card(`${section("Usage Pool Monthly")}${cursor.pools.map(([l, v]) => track(l, v, C.cursor, resetCaption(cursorReset))).join("")}`)}
-      ${budgetCard({ id: "cursor", first: cursor.first, values: cursor.values, used: 57, daily: M, accent: C.cursor })}
+      ${budgetCard({ id: "cursor", first: cursor.first, values: cursor.values, used: 57, daily: M, accent: C.cursor, laterDays: cursor.laterDays })}
       ${signOut()}`,
 
     claude: () => `
@@ -293,7 +319,7 @@
 
   /* ---------- Menu bar graphs ---------- */
   const statusEl = $("#statusItem");
-  const STATUS = [["grok", grok.used, C.grok], ["claude", claude.five, C.claude], ["chatgpt", chatgpt.week, C.chatgpt], ["gemini", geminiGroups[0].week, C.gemini]];
+  const STATUS = [["grok", grok.used, C.grok], ["claude", claude.five, C.claude], ["chatgpt", chatgpt.week, C.chatgpt], ["gemini", geminiGroups[0].five, C.gemini]];
   statusEl.innerHTML = STATUS.map(([id, pct, c]) => `
     <button class="status__seg" type="button" data-id="${id}" aria-label="${TABS.find(([key]) => key === id)[1]} ${pct}% used">
       ${img(LOGO[id])}<span class="status__pct">${pct}%</span><span class="status__bar"><i style="--c:${c}" data-w="${pct}"></i></span>
@@ -328,15 +354,12 @@
     if (button.disabled || button.getAttribute("aria-pressed") === "true") return;
     if (view) budgetView = view;
     if (page) {
-      const budgetId = button.dataset.budget || button.closest("[data-budget]")?.dataset.budget || current;
+      const budgetId = button.closest("[data-budget]")?.dataset.budget || current;
       offsets.set(budgetId, Math.max(0, (offsets.get(budgetId) || 0) + Number(page)));
     }
-    // Rebuild the whole panel so Gemini's paired charts stay in sync with the shared toggle.
+    // Rebuild the panel so every Daily Budget card picks up the shared Usage|Forecast choice.
     const focused = button === document.activeElement;
-    const next = document.createElement("template");
-    next.innerHTML = PANELS[current]();
-    content.innerHTML = "";
-    content.append(...next.content.childNodes);
+    content.innerHTML = PANELS[current]();
     if (focused) {
       const target = view
         ? content.querySelector(`.tm-mode [data-view="${budgetView}"]`)
@@ -346,7 +369,7 @@
     fillBars(content);
   };
   content.addEventListener("click", (event) => {
-    const button = event.target.closest("[data-view], [data-page]");
+    const button = event.target.closest("button[data-view], button[data-page]");
     if (button) changeBudget(button);
   });
 
