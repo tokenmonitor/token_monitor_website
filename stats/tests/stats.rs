@@ -33,6 +33,13 @@ fn authentication() {
         assert!(verify(&body, &pk, &s, NOW).is_none());
     }
     payload["rows"][0]["model"] = "safe".into();
+    for (date, valid) in [("2026-12-15", true), ("2026-12-16", false)] {
+        payload["day"] = date.into();
+        let body = serde_json::to_vec(&payload).unwrap();
+        let (public, signature) = signed(&body);
+        assert_eq!(verify(&body, &public, &signature, NOW).is_some(), valid);
+    }
+    payload["day"] = "2026-12-13".into();
     payload["prompt"] = "private".into();
     let body = serde_json::to_vec(&payload).unwrap();
     let (pk, s) = signed(&body);
@@ -49,6 +56,18 @@ fn replay_and_rollup() {
         let rows = serde_json::json!([{"provider":"cursor","model":"composer","tokens":n}]);
         db.execute(INGEST, [key, "2026-12-13", &rows.to_string()])
             .unwrap();
+    }
+    for n in [2, 4, 4, 1] {
+        db.execute(
+            INGEST,
+            [
+                "a",
+                "2026-12-14",
+                &serde_json::json!([{"provider":"cursor","model":"composer","tokens":n}])
+                    .to_string(),
+            ],
+        )
+        .unwrap();
     }
     for _ in 0..2 {
         db.execute(WEEKLY, ["2026-12-14"]).unwrap();
@@ -70,7 +89,7 @@ fn replay_and_rollup() {
             |r| r.get::<_, String>(0)
         )
         .unwrap(),
-        "12"
+        "16"
     );
 }
 
@@ -126,7 +145,7 @@ fn full_cohort_and_profile_retries() {
     for (name, t) in [("fern", 1), ("", 3), ("late", 2)] {
         db.execute(PROFILE, (me, name, t)).unwrap();
     }
-    db.execute_batch("INSERT INTO usage VALUES ('outside','2026-12-14','a','b',1000),('outside','2026-12-06','a','b',1000)").unwrap();
+    db.execute_batch("INSERT INTO usage VALUES ('outside','2026-12-15','a','b',1000),('outside','2026-12-07','a','b',1000)").unwrap();
     let sql = STANDINGS.replace("'now'", "'2026-12-14'");
     for (metric, rank) in [("tokens", 102), ("peak", 102), ("days", 1)] {
         let row:(String,i32,i32,i32)=db.query_row(&format!("SELECT nickname,place,below,participants FROM ({sql}) WHERE id=?1 AND metric=?2"),[me,metric],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?))).unwrap();

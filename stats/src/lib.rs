@@ -114,7 +114,7 @@ pub fn verify(body: &[u8], public: &str, signature: &str, now: i64) -> Option<Jo
     let day = data.day.parse::<NaiveDate>().ok()?;
     let age = (DateTime::from_timestamp(now, 0)?.date_naive() - day).num_days();
     if data.sent_at.abs_diff(now) > 300
-        || !(1..=28).contains(&age)
+        || !(0..=28).contains(&age)
         || day.to_string() != data.day
         || !matches!(data.platform.as_str(), "macos" | "linux" | "windows")
         || data.version.len() > 32
