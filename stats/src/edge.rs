@@ -21,14 +21,24 @@ async fn fetch(mut req: Request, env: Env, _: Context) -> Result<Response> {
         if !id.is_empty() && (id.len() != 16 || !id.bytes().all(|c| c.is_ascii_hexdigit())) {
             return Response::error("Invalid public ID", 400);
         }
+        let period = req
+            .url()?
+            .query_pairs()
+            .find(|(k, _)| k == "period")
+            .map(|(_, v)| v.into_owned())
+            .unwrap_or_else(|| "week".into());
+        if !matches!(period.as_str(), "week" | "all") {
+            return Response::error("Invalid period", 400);
+        }
         let rows = env
             .d1("DB")?
             .prepare(STANDINGS)
-            .bind(&[id.to_ascii_lowercase().into()])?
+            .bind(&[id.to_ascii_lowercase().into(), period.as_str().into()])?
             .all()
             .await?
             .results::<Standing>()?;
         let mut response = Response::from_json(&rows)?;
+        response.headers_mut().set("X-TokenMon-Period", &period)?;
         response
             .headers_mut()
             .set("Cache-Control", "private, no-store")?;
@@ -88,17 +98,29 @@ async fn fetch(mut req: Request, env: Env, _: Context) -> Result<Response> {
 async fn consume(batch: MessageBatch<Job>, env: Env, _: Context) -> Result<()> {
     let db = env.d1("DB")?;
     let mut statements = Vec::new();
+    let mut closed_weeks = std::collections::BTreeSet::new();
+    let today = chrono::DateTime::from_timestamp_millis(Date::now().as_millis() as i64)
+        .ok_or_else(|| Error::RustError("Invalid clock".into()))?
+        .date_naive();
     for message in batch.messages()? {
         statements.push(match message.body() {
             Job::Usage {
                 installation,
                 day,
                 rows,
-            } => db.prepare(INGEST).bind(&[
-                installation.as_str().into(),
-                day.as_str().into(),
-                serde_json::to_string(rows)?.into(),
-            ])?,
+            } => {
+                let date = day
+                    .parse::<chrono::NaiveDate>()
+                    .map_err(|_| Error::RustError("Invalid usage date".into()))?;
+                if (today - date).num_days() > 28 {
+                    closed_weeks.insert(date.week(chrono::Weekday::Mon).first_day().to_string());
+                }
+                db.prepare(INGEST).bind(&[
+                    installation.as_str().into(),
+                    day.as_str().into(),
+                    serde_json::to_string(rows)?.into(),
+                ])?
+            }
             Job::Profile {
                 installation,
                 nickname,
@@ -110,6 +132,9 @@ async fn consume(batch: MessageBatch<Job>, env: Env, _: Context) -> Result<()> {
             ])?,
             Job::Rollup { monday } => db.prepare(WEEKLY).bind(&[monday.as_str().into()])?,
         });
+    }
+    for week in closed_weeks {
+        statements.push(db.prepare(super::HISTORICAL_WEEK).bind(&[week.into()])?);
     }
     if db.batch(statements).await?.iter().any(|r| !r.success()) {
         return Err(Error::RustError("Stats transaction failed".into()));
