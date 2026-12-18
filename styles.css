@@ -391,6 +391,11 @@ code { font-family: var(--font-mono); font-size: 0.86em; padding: 0.1em 0.38em; 
 .tm-heart .heart-icon { font-size: 16px; }
 .tm-heart:hover .heart-icon { background: #ff4774; }
 @media (prefers-color-scheme: dark) { .heart-icon { background: #ff829e; } }
+.tm-board { width: 20px; display: grid; place-items: center; color: var(--mac-secondary); }
+.tm-board svg { width: 16px; height: 16px; }
+.tm-board-star { fill: #d97857; }
+.tm-board:hover { color: var(--mac-label); }
+@media (prefers-color-scheme: dark) { .tm-board-star { fill: #e58a68; } }
 
 .tm-card {
   display: flex; flex-direction: column; gap: 8px;
