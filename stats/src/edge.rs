@@ -1,6 +1,6 @@
 use super::{
-    Entry, INGEST, Job, LIMIT, MODELS, PROFILE, STANDINGS, Standing, WEEKLY, page, period_range,
-    verify, verify_profile,
+    DAILY_TOTALS, DailyTotal, Entry, INGEST, Job, LIMIT, MODELS, PROFILE, STANDINGS, Standing,
+    WEEKLY, page, period_range, verify, verify_profile,
 };
 use worker::*;
 
@@ -11,16 +11,8 @@ async fn fetch(mut req: Request, env: Env, _: Context) -> Result<Response> {
     if !env.rate_limiter("IP_LIMIT")?.limit(ip).await?.success {
         return Response::error("Slow down", 429);
     }
-    if req.method() == Method::Get && path == "/api/v1/stats" {
-        let id = req
-            .url()?
-            .query_pairs()
-            .find(|(k, _)| k == "me")
-            .map(|(_, v)| v.into_owned())
-            .unwrap_or_default();
-        if !id.is_empty() && (id.len() != 16 || !id.bytes().all(|c| c.is_ascii_hexdigit())) {
-            return Response::error("Invalid public ID", 400);
-        }
+    let daily = path == "/api/v1/stats/daily";
+    if req.method() == Method::Get && (daily || path == "/api/v1/stats") {
         let query = req.url()?;
         let param = |name: &str| {
             query
@@ -28,6 +20,10 @@ async fn fetch(mut req: Request, env: Env, _: Context) -> Result<Response> {
                 .find(|(k, _)| k == name)
                 .map(|(_, v)| v.into_owned())
         };
+        let id = param("me").unwrap_or_default();
+        if !id.is_empty() && (id.len() != 16 || !id.bytes().all(|c| c.is_ascii_hexdigit())) {
+            return Response::error("Invalid public ID", 400);
+        }
         let period = param("period").unwrap_or_else(|| "week".into());
         let today = chrono::DateTime::from_timestamp_millis(Date::now().as_millis() as i64)
             .ok_or_else(|| Error::RustError("Invalid clock".into()))?
@@ -41,25 +37,33 @@ async fn fetch(mut req: Request, env: Env, _: Context) -> Result<Response> {
             return Response::error("Invalid period", 400);
         };
         let (from, to) = (from.to_string(), to.to_string());
-        let rows = env
-            .d1("DB")?
-            .prepare(STANDINGS)
-            .bind(&[
-                id.to_ascii_lowercase().into(),
-                from.as_str().into(),
-                to.as_str().into(),
-            ])?
-            .all()
-            .await?
-            .results::<Standing>()?;
-        let mut response = Response::from_json(&rows)?;
+        let db = env.d1("DB")?;
+        let mut response = if daily {
+            let rows = db
+                .prepare(DAILY_TOTALS)
+                .bind(&[from.as_str().into(), to.as_str().into()])?
+                .all()
+                .await?
+                .results::<DailyTotal>()?;
+            Response::from_json(&rows)?
+        } else {
+            let rows = db
+                .prepare(STANDINGS)
+                .bind(&[
+                    id.to_ascii_lowercase().into(),
+                    from.as_str().into(),
+                    to.as_str().into(),
+                ])?
+                .all()
+                .await?
+                .results::<Standing>()?;
+            Response::from_json(&rows)?
+        };
         let headers = response.headers_mut();
         headers.set("X-TokenMon-Period", &period)?;
         headers.set("X-TokenMon-From", &from)?;
         headers.set("X-TokenMon-To", &to)?;
-        response
-            .headers_mut()
-            .set("Cache-Control", "private, no-store")?;
+        headers.set("Cache-Control", "private, no-store")?;
         return Ok(response);
     }
     if req.method() == Method::Get {

@@ -18,6 +18,21 @@ ON CONFLICT(installation) DO UPDATE SET nickname=excluded.nickname,changed_ms=ex
 WHERE excluded.changed_ms > profiles.changed_ms";
 pub const PROFILE_DOMAIN: &[u8] = b"tokenmon.xyz/v1/profile\0";
 
+/// The earliest date a custom range may start: the leaderboard's launch month.
+pub const CUSTOM_START: &str = "2026-10-01";
+
+/// Community tokens per UTC date in `?1..=?2`, only for dates with reports.
+pub const DAILY_TOTALS: &str = "SELECT day,CAST(sum(tokens) AS TEXT) AS tokens,count(DISTINCT installation) AS ids FROM usage WHERE day>=?1 AND day<=?2 GROUP BY day ORDER BY day";
+
+/// One UTC date of [`DAILY_TOTALS`]. Tokens are text so JavaScript keeps
+/// every digit of large sums.
+#[derive(Debug, Deserialize, Serialize, PartialEq)]
+pub struct DailyTotal {
+    pub day: String,
+    pub tokens: String,
+    pub ids: u32,
+}
+
 /// Standings windows the leaderboard offers, by their `?period=` value.
 pub const PERIODS: [&str; 8] = [
     "today",
@@ -36,7 +51,8 @@ pub const PERIODS: [&str; 8] = [
 /// Reports are daily UTC totals, so every window covers whole UTC dates.
 /// `today` and `yesterday` are single dates. `week` and `30d` include today. `month` runs from the first of the
 /// current UTC month and `last_month` covers the whole previous month.
-/// `custom` needs canonical `YYYY-MM-DD` dates with `from <= to <= today`.
+/// `custom` needs canonical `YYYY-MM-DD` dates with
+/// `CUSTOM_START <= from <= to <= today`.
 pub fn period_range(
     period: &str,
     from: Option<&str>,
@@ -60,7 +76,11 @@ pub fn period_range(
                 let date = s.parse::<NaiveDate>().ok()?;
                 (date.to_string() == s).then_some(date)
             };
-            (parse(from)?, parse(to)?)
+            let range = (parse(from)?, parse(to)?);
+            if range.0 < CUSTOM_START.parse().ok()? {
+                return None;
+            }
+            range
         }
         _ => return None,
     };
