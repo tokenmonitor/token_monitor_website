@@ -29,11 +29,13 @@ test("the UTC date decides today, not the local one", () => {
   assert.deepEqual(r.range("today", "", "", new Date("2026-03-31T23:59:59Z")), ["2026-03-31", "2026-03-31"]);
 });
 
-test("custom ranges must be canonical, ordered and not in the future", () => {
-  const today = day("2026-03-31");
-  assert.deepEqual(r.range("custom", "2026-01-10", "2026-02-03", today), ["2026-01-10", "2026-02-03"]);
-  assert.deepEqual(r.range("custom", "2026-03-31", "2026-03-31", today), ["2026-03-31", "2026-03-31"]);
-  for (const [from, to] of [["2026-02-03", "2026-01-10"], ["2026-03-01", "2026-04-01"], ["1969-12-31", "2026-01-01"], ["2026-1-10", "2026-02-03"], ["2026-01-10", ""], ["2026-02-30", "2026-03-01"]]) {
+test("custom ranges must be canonical, ordered, from Oct 1 2026 and not in the future", () => {
+  const today = day("2027-03-31");
+  assert.equal(r.CUSTOM_START, "2026-10-01");
+  assert.deepEqual(r.range("custom", "2026-10-01", "2026-10-01", today), ["2026-10-01", "2026-10-01"]);
+  assert.deepEqual(r.range("custom", "2027-01-10", "2027-02-03", today), ["2027-01-10", "2027-02-03"]);
+  assert.deepEqual(r.range("custom", "2027-03-31", "2027-03-31", today), ["2027-03-31", "2027-03-31"]);
+  for (const [from, to] of [["2026-09-30", "2026-10-05"], ["2027-02-03", "2027-01-10"], ["2027-03-01", "2027-04-01"], ["1969-12-31", "2027-01-01"], ["2027-1-10", "2027-02-03"], ["2027-01-10", ""], ["2027-02-30", "2027-03-01"]]) {
     assert.equal(r.range("custom", from, to, today), null, from + ".." + to);
   }
 });

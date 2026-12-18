@@ -20,6 +20,8 @@
   ];
   var DEFAULT = "week";
   var EPOCH = "1970-01-01";
+  // Custom ranges start no earlier than the leaderboard's launch month.
+  var CUSTOM_START = "2026-10-01";
   var DAY_MS = 86400000;
 
   function known(period) {
@@ -57,7 +59,7 @@
         break;
       case "all": r = [EPOCH, iso(t)]; break;
       case "custom":
-        if (!parse(from) || !parse(to)) return null;
+        if (!parse(from) || !parse(to) || from < CUSTOM_START) return null;
         r = [from, to];
         break;
       default: return null;
@@ -86,5 +88,5 @@
     return q;
   }
 
-  return { PERIODS: PERIODS, DEFAULT: DEFAULT, known: known, iso: iso, parse: parse, range: range, fromSearch: fromSearch, params: params };
+  return { PERIODS: PERIODS, DEFAULT: DEFAULT, CUSTOM_START: CUSTOM_START, known: known, iso: iso, parse: parse, range: range, fromSearch: fromSearch, params: params };
 });
