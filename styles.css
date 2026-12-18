@@ -208,6 +208,9 @@ code { font-family: var(--font-mono); font-size: 0.86em; padding: 0.1em 0.38em; 
 .nav__gh { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; color: var(--ink-2); transition: color 0.25s, background 0.25s; }
 .nav__gh:hover { color: var(--ink); background: var(--line); }
 .nav__gh svg { width: 19px; height: 19px; }
+.nav__board svg { width: 21px; height: 21px; }
+.nav__board-star { fill: #d97857; }
+.nav__board-one { fill: var(--bg); }
 
 /* ---------- Hero ---------- */
 .hero {
