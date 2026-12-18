@@ -432,7 +432,6 @@ code { font-family: var(--font-mono); font-size: 0.86em; padding: 0.1em 0.38em; 
 .warning { --tone: var(--warning); }
 .risk { --tone: var(--risk); }
 .tm-pace { color: var(--tone); }
-.tm-stem.is-future.good .tm-stem__labels span:first-child { color: var(--good); }
 .tm-stem.is-future.warning .tm-stem__labels span:first-child { color: var(--warning); }
 .tm-stem.is-future.risk .tm-stem__labels span:first-child { color: var(--risk); }
 .tm-stem.is-today .tm-stem__labels span { color: var(--mac-label); }
@@ -565,7 +564,6 @@ code { font-family: var(--font-mono); font-size: 0.86em; padding: 0.1em 0.38em; 
 .card.is-in .viz-budget__track i { transform: scaleY(1); }
 .viz-budget__day b { font-size: var(--text-micro); font-weight: 600; }
 .viz-budget__day small { font-size: var(--text-micro); font-weight: 600; color: var(--ink-3); }
-.viz-budget__day.is-future.good b { color: var(--good); }
 .viz-budget__day.is-future.warning b { color: var(--warning); }
 .viz-budget__day.is-future.risk b { color: var(--risk); }
 .viz-budget__foot { font-size: var(--text-caption); color: var(--risk); }
