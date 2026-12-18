@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <title>TokenMon Leaderboard</title>
+  <style>
+    .podium { fill: #26252b; }
+    .number { fill: #f7f6f3; }
+    .star { fill: #d97857; }
+    @media (prefers-color-scheme: dark) {
+      .podium { fill: #f2f1ee; }
+      .number { fill: #0d0d10; }
+    }
+  </style>
+  <path class="star" d="M100 18l9.4 19.1 21.1 3.1-15.3 14.9 3.6 21-18.8-9.9-18.8 9.9 3.6-21-15.3-14.9 21.1-3.1Z"/>
+  <rect class="podium" x="72" y="88" width="56" height="94" rx="10"/>
+  <rect class="podium" x="14" y="118" width="54" height="64" rx="10"/>
+  <rect class="podium" x="132" y="138" width="54" height="44" rx="10"/>
+  <path class="number" d="M96 108h10v52h-10v-40l-7 4v-10Z"/>
+</svg>
