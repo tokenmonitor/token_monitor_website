@@ -165,7 +165,7 @@ function describe(from, to) {
   const title = Range.PERIODS.find(p => p[0]===selection.period)[1];
   if (selection.period==="all") return "All reported days · UTC";
   const dates = from===to ? fmt.format(utc(from)) : fmt.formatRange(utc(from), utc(to));
-  const note = {day:"Yesterday and today", week:"Last 7 days including today", "30d":"Last 30 days including today"}[selection.period] || title;
+  const note = {today:"Today so far", week:"Last 7 days including today", "30d":"Last 30 days including today"}[selection.period] || title;
   return dates+" · "+note+" · UTC";
 }
 

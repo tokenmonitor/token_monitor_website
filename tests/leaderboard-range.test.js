@@ -6,7 +6,9 @@ const day = text => new Date(text + "T15:30:00Z");
 
 test("each period covers whole UTC dates ending today", () => {
   const today = day("2026-03-31");
-  assert.deepEqual(r.range("day", "", "", today), ["2026-03-30", "2026-03-31"]);
+  assert.deepEqual(r.range("today", "", "", today), ["2026-03-31", "2026-03-31"]);
+  assert.deepEqual(r.range("yesterday", "", "", today), ["2026-03-30", "2026-03-30"]);
+  assert.equal(r.range("day", "", "", today), null);
   assert.deepEqual(r.range("week", "", "", today), ["2026-03-25", "2026-03-31"]);
   assert.deepEqual(r.range("30d", "", "", today), ["2026-03-02", "2026-03-31"]);
   assert.deepEqual(r.range("month", "", "", today), ["2026-03-01", "2026-03-31"]);
@@ -22,8 +24,9 @@ test("calendar months cross year boundaries", () => {
 });
 
 test("the UTC date decides today, not the local one", () => {
-  assert.deepEqual(r.range("day", "", "", new Date("2026-04-01T00:30:00Z")), ["2026-03-31", "2026-04-01"]);
-  assert.deepEqual(r.range("day", "", "", new Date("2026-03-31T23:59:59Z")), ["2026-03-30", "2026-03-31"]);
+  assert.deepEqual(r.range("today", "", "", new Date("2026-04-01T00:30:00Z")), ["2026-04-01", "2026-04-01"]);
+  assert.deepEqual(r.range("yesterday", "", "", new Date("2026-04-01T00:30:00Z")), ["2026-03-31", "2026-03-31"]);
+  assert.deepEqual(r.range("today", "", "", new Date("2026-03-31T23:59:59Z")), ["2026-03-31", "2026-03-31"]);
 });
 
 test("custom ranges must be canonical, ordered and not in the future", () => {
@@ -53,5 +56,5 @@ test("every listed period except custom resolves", () => {
     if (period !== "custom") assert.ok(r.range(period, "", "", day("2026-03-31")), period);
     assert.ok(r.known(period));
   }
-  assert.equal(r.PERIODS.length, 7);
+  assert.equal(r.PERIODS.length, 8);
 });

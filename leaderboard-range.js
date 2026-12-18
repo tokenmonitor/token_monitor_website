@@ -9,7 +9,8 @@
 
   // Display order. "week" is the default the API uses without ?period=.
   var PERIODS = [
-    ["day", "Last 24 hours"],
+    ["today", "Today"],
+    ["yesterday", "Yesterday"],
     ["week", "Last 7 days"],
     ["30d", "Last 30 days"],
     ["month", "This month"],
@@ -39,14 +40,15 @@
 
   // Inclusive UTC [from, to] as "YYYY-MM-DD" strings, or null for an unknown
   // period or a bad custom range. `today` is a Date; only its UTC date counts.
-  // Reports are daily totals, so "day" covers yesterday and today.
+  // Reports are daily totals, so every period covers whole UTC dates.
   function range(period, from, to, today) {
     var t = new Date(iso(today) + "T00:00:00Z");
     var back = function (days) { return iso(new Date(t.getTime() - days * DAY_MS)); };
     var first = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), 1));
     var r;
     switch (period) {
-      case "day": r = [back(1), iso(t)]; break;
+      case "today": r = [iso(t), iso(t)]; break;
+      case "yesterday": r = [back(1), back(1)]; break;
       case "week": r = [back(6), iso(t)]; break;
       case "30d": r = [back(29), iso(t)]; break;
       case "month": r = [iso(first), iso(t)]; break;
