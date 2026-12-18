@@ -1,4 +1,6 @@
 [hidden] { display: none !important; }
+:root { --trend: #087347; }
+@media (prefers-color-scheme: dark) { :root { --trend: #4cc38a; } }
 body { background: radial-gradient(ellipse 70% 440px at 80% 0%, #69c4a71c, transparent), var(--bg); font-variant-numeric: tabular-nums; }
 main, .top { width: min(960px, 92%); margin: auto; }
 .top, .heading, .identity, #pages, footer, .actions { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
@@ -23,8 +25,27 @@ button:disabled { opacity: .38; cursor: default; }
 #custom label { display: flex; align-items: center; gap: 6px; color: var(--ink-2); }
 #custom input { width: auto; }
 #invalid { color: var(--risk); font-size: 13px; }
-#comparison, #board { margin: 20px 0; background: var(--surface); border: 1px solid var(--line); border-radius: 22px; box-shadow: var(--shadow); padding: clamp(14px,3vw,28px); }
+#trend, #comparison, #board { margin: 20px 0; background: var(--surface); border: 1px solid var(--line); border-radius: 22px; box-shadow: var(--shadow); padding: clamp(14px,3vw,28px); }
 #edit, #find { margin-left: auto; }
+.trend-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+.trend-head p { margin: 4px 0 0; font-size: 13px; }
+.trend-total { text-align: right; }
+.trend-total strong { display: block; font-size: clamp(24px,3.4vw,36px); letter-spacing: -.04em; line-height: 1.1; }
+.trend-total small { color: var(--ink-2); font-size: 12px; }
+#chart { position: relative; margin-top: 14px; touch-action: pan-y; }
+#chart svg { display: block; width: 100%; height: 200px; overflow: visible; }
+#chart .grid { stroke: var(--line-2); stroke-width: 1; }
+#chart .axis { fill: var(--ink-3); font: 11px var(--font-sans); }
+#chart .line { fill: none; stroke: var(--trend); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+#chart .area { fill: url(#trend-fill); }
+#chart .cross { stroke: var(--ink-3); stroke-width: 1; stroke-dasharray: 3 3; }
+#chart .dot { fill: var(--trend); stroke: var(--surface-solid); stroke-width: 2; }
+#tip { position: absolute; top: 0; pointer-events: none; background: var(--surface-solid); border: 1px solid var(--line-2); border-radius: 10px; box-shadow: var(--shadow); padding: 6px 10px; font-size: 12px; white-space: nowrap; transform: translateX(-50%); }
+#tip strong { display: block; font-size: 14px; }
+#tip span { color: var(--ink-2); }
+#trend-data { border: none; padding: 10px 0 0; }
+#trend-data summary { font-size: 13px; font-weight: 500; color: var(--ink-2); }
+#trend-data table { margin-top: 8px; }
 #editor { margin-top: 18px; padding: 18px 0 0; border-top: 1px solid var(--line); font-size: 14px; }
 .actions { margin: 8px 0; gap: 8px; }
 input { border: 1px solid var(--line-2); padding: 8px 12px; border-radius: 10px; width: min(100%, 260px); }

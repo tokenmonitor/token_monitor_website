@@ -8,9 +8,10 @@
   <title>Community leaderboard · TokenMon</title>
   <link rel="icon" href="/assets/favicon.svg">
   <link rel="stylesheet" href="/styles.css?v=board1">
-  <link rel="stylesheet" href="/leaderboard.css?v=2">
+  <link rel="stylesheet" href="/leaderboard.css?v=3">
   <script src="/leaderboard-range.js?v=1" defer></script>
-  <script src="/leaderboard.js?v=5" defer></script>
+  <script src="/leaderboard-chart.js?v=1" defer></script>
+  <script src="/leaderboard.js?v=6" defer></script>
 </head>
 <body>
   <header class="top"><a class="brand" href="/"><img src="/assets/app-icon.png" alt="" width="32" height="32">TokenMon</a>
@@ -42,6 +43,16 @@
         <p id="explain">With sharing enabled, approve the change in the running desktop app. Check the ID in the dialog. Anyone can link this name to your public usage. Never enter your key or backup here.</p>
         <p id="reply" role="status"></p>
       </form>
+    </section>
+    <section id="trend" hidden aria-labelledby="trend-title">
+      <div class="trend-head">
+        <div><h2 id="trend-title">Community usage</h2><p id="trend-caption"></p></div>
+        <div class="trend-total"><strong id="trend-total"></strong><small>tokens in this period</small></div>
+      </div>
+      <div id="chart"></div>
+      <details id="trend-data"><summary>Show daily totals as a table</summary>
+        <table><thead><tr><th>UTC date</th><th>Tokens</th><th>Reporting IDs</th></tr></thead><tbody id="trend-rows"></tbody></table>
+      </details>
     </section>
     <section id="comparison" hidden aria-label="Weekly comparison">
       <div class="identity">

@@ -182,8 +182,8 @@ function periods() {
         const today = Range.iso(new Date());
         const r = Range.range(selection.period, selection.from, selection.to, new Date()) || Range.range("week", "", "", new Date());
         get("from").max = get("to").max = today;
-        get("from").min = get("to").min = "1970-01-01";
-        get("from").value ||= r[0];
+        get("from").min = get("to").min = Range.CUSTOM_START;
+        get("from").value ||= r[0] < Range.CUSTOM_START ? Range.CUSTOM_START : r[0];
         get("to").value ||= r[1];
         get("from").focus();
         for (const b of get("periods").children) b.setAttribute("aria-pressed", String(b===btn));
@@ -214,7 +214,7 @@ get("custom").onsubmit = event => {
   event.preventDefault();
   const from = get("from").value, to = get("to").value;
   if (!Range.range("custom", from, to, new Date())) {
-    get("invalid").textContent = "Pick a start date on or before the end date, and no later than today (UTC).";
+    get("invalid").textContent = "Pick dates from Oct 1, 2026 through today (UTC), with the start on or before the end.";
     return;
   }
   get("invalid").textContent = "";
@@ -248,6 +248,7 @@ async function load() {
       if (ticket!==loads) return;
       if (!Array.isArray(rows)) throw Error();
       data = rows;
+      daily(from || local[0], to || local[1], ticket);
       get("weekly").hidden = false;
       get("badge").textContent = "Public reports";
       get("notice").textContent = !data.length ? "No reports in this period yet." :
@@ -258,6 +259,7 @@ async function load() {
       if (personal || selection.period!==Range.DEFAULT) {
         data = [];
         render();
+        get("trend").hidden = true;
         get("range").hidden = false;
         get("badge").textContent = "Offline";
         get("notice").textContent = "Live standings are unavailable. Check back later.";
@@ -274,6 +276,7 @@ async function load() {
     get("propose").textContent = "Preview name";
     get("explain").textContent = "This sample name stays in the page until you reload. No changes are sent to the app.";
     data = examples(span(local));
+    trend(sampleDays(local[0], local[1]), local[0], local[1]);
     me = data[6].id;
     get("badge").textContent = "Preview";
     get("notice").textContent = "Sample data only. Try a nickname or select a metric to see how this example compares. Nothing is published.";
@@ -281,6 +284,128 @@ async function load() {
   get("profile").hidden = false;
   render();
 }
+
+const Chart = window.TokenMonChart;
+const SVG = "http://www.w3.org/2000/svg";
+const dayLabel = new Intl.DateTimeFormat("en",{month:"short",day:"numeric",timeZone:"UTC"});
+let series = [];
+const svg = (tag, attrs) => {
+  const el = document.createElementNS(SVG, tag);
+  for (const [k, v] of Object.entries(attrs || {})) el.setAttribute(k, v);
+  return el;
+};
+
+// Community totals for the chart. A failure only hides the chart.
+async function daily(from, to, ticket) {
+  try {
+    const params = Range.params(selection);
+    const res = await fetch("/api/v1/stats/daily"+(params.size ? "?"+params : ""),{credentials:"omit",redirect:"error",signal:AbortSignal.timeout(9000)});
+    if (!res.ok || !res.headers.get("content-type")?.includes("application/json")) throw Error();
+    const rows = await res.json();
+    if (ticket!==loads) return;
+    if (!Array.isArray(rows)) throw Error();
+    trend(rows, from, to);
+  } catch {
+    if (ticket===loads) get("trend").hidden = true;
+  }
+}
+
+// Deterministic sample curve: a weekly rhythm with a slow rise.
+function sampleDays(from, to) {
+  const start = from < Range.CUSTOM_START ? Range.CUSTOM_START : from;
+  const rows = [];
+  for (let t = utc(start).getTime(), i = 0; t <= utc(to).getTime(); t += 864e5, i++) {
+    const weekday = new Date(t).getUTCDay();
+    const tokens = Math.round(4.2e9 * (1 + i / 120) * (weekday % 6 ? 1 : 0.62) * (1 + 0.18 * Math.sin(i / 2.7)));
+    rows.push({day: new Date(t).toISOString().slice(0, 10), tokens: String(tokens), ids: 24 + (i * 7) % 9});
+  }
+  return rows;
+}
+
+function trend(rows, from, to) {
+  series = Chart.fill(rows, from, to, selection.period==="all");
+  const total = series.reduce((sum, r) => sum + r.tokens, 0);
+  get("trend").hidden = false;
+  get("trend-total").textContent = format.format(total);
+  get("trend-total").title = total.toLocaleString("en")+" tokens";
+  const peak = series.reduce((best, r) => r.tokens > best.tokens ? r : best, series[0] || {tokens:0});
+  get("trend-caption").textContent = !total ? "No reports in this period yet." :
+    series.length < 2 ? "One UTC day. Pick a longer period to see the curve." :
+    "Total tokens per UTC day · peak "+format.format(peak.tokens)+" on "+dayLabel.format(utc(peak.day))+(sample ? " · sample data" : "");
+  get("trend-rows").replaceChildren(...series.map(r => {
+    const tr = node("tr");
+    tr.append(node("td", fmt.format(utc(r.day))), node("td", r.tokens.toLocaleString("en")), node("td", String(r.ids)));
+    return tr;
+  }));
+  draw();
+}
+
+function draw() {
+  const box = get("chart");
+  box.replaceChildren();
+  box.hidden = series.length < 2 || !series.some(r => r.tokens);
+  if (box.hidden) return;
+  const W = Math.max(280, box.clientWidth), H = 200, L = 46, R = 10, T = 12, B = 26;
+  const max = Chart.niceMax(Math.max(...series.map(r => r.tokens)));
+  const n = series.length;
+  const x = i => L + (W - L - R) * i / (n - 1);
+  const y = v => T + (H - T - B) * (1 - v / max);
+  const root = svg("svg", {viewBox: "0 0 "+W+" "+H, role: "img", "aria-label": "Community tokens per UTC day, "+dayLabel.format(utc(series[0].day))+" to "+dayLabel.format(utc(series[n-1].day))+". The table below lists every value."});
+  const defs = svg("defs");
+  const grad = svg("linearGradient", {id: "trend-fill", x1: 0, y1: 0, x2: 0, y2: 1});
+  grad.append(svg("stop", {offset: "0%", "stop-color": "var(--trend)", "stop-opacity": .26}), svg("stop", {offset: "100%", "stop-color": "var(--trend)", "stop-opacity": 0}));
+  defs.append(grad);
+  root.append(defs);
+  for (const v of [0, max / 2, max]) {
+    root.append(svg("line", {class: "grid", x1: L, x2: W - R, y1: y(v), y2: y(v)}));
+    const label = svg("text", {class: "axis", x: L - 8, y: y(v) + 4, "text-anchor": "end"});
+    label.textContent = format.format(v);
+    root.append(label);
+  }
+  const ticks = n <= 8 ? series.map((_, i) => i) : [0, Math.round((n - 1) / 2), n - 1];
+  for (const i of ticks) {
+    const label = svg("text", {class: "axis", x: x(i), y: H - 6, "text-anchor": i === 0 ? "start" : i === n - 1 ? "end" : "middle"});
+    label.textContent = dayLabel.format(utc(series[i].day));
+    root.append(label);
+  }
+  const line = Chart.monotonePath(series.map((r, i) => [x(i), y(r.tokens)]));
+  root.append(svg("path", {class: "area", d: line+"L"+x(n - 1)+","+y(0)+"L"+x(0)+","+y(0)+"Z"}));
+  root.append(svg("path", {class: "line", d: line}));
+  const cross = svg("line", {class: "cross", y1: T, y2: y(0), visibility: "hidden"});
+  const dot = svg("circle", {class: "dot", r: 4.5, visibility: "hidden"});
+  root.append(cross, dot);
+  const tip = node("div", "");
+  tip.id = "tip";
+  tip.hidden = true;
+  const show = event => {
+    const rect = root.getBoundingClientRect();
+    const px = (event.clientX - rect.left) * W / rect.width;
+    const i = Math.max(0, Math.min(n - 1, Math.round((px - L) / (W - L - R) * (n - 1))));
+    const r = series[i];
+    for (const [el, k, v] of [[cross, "x1", x(i)], [cross, "x2", x(i)], [dot, "cx", x(i)], [dot, "cy", y(r.tokens)]]) el.setAttribute(k, v);
+    cross.setAttribute("visibility", "visible");
+    dot.setAttribute("visibility", "visible");
+    tip.replaceChildren(node("strong", format.format(r.tokens)+" tokens"), node("span", fmt.format(utc(r.day))+" · "+r.ids+" IDs"));
+    tip.hidden = false;
+    const left = x(i) * rect.width / W;
+    tip.style.left = Math.max(70, Math.min(rect.width - 70, left))+"px";
+    tip.style.top = Math.max(0, y(r.tokens) * rect.height / H - 58)+"px";
+  };
+  root.addEventListener("pointermove", show);
+  root.addEventListener("pointerdown", show);
+  root.addEventListener("pointerleave", () => {
+    cross.setAttribute("visibility", "hidden");
+    dot.setAttribute("visibility", "hidden");
+    tip.hidden = true;
+  });
+  box.append(root, tip);
+}
+
+let resizing = 0;
+addEventListener("resize", () => {
+  cancelAnimationFrame(resizing);
+  resizing = requestAnimationFrame(() => { if (!get("trend").hidden) draw(); });
+});
 
 function init() {
   const fragment = new URLSearchParams(location.hash.slice(1));
