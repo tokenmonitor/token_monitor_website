@@ -1,5 +1,5 @@
 //! TokenMon public statistics.
-use chrono::{DateTime, NaiveDate};
+use chrono::{DateTime, Datelike, Days, Months, NaiveDate};
 use ed25519_dalek::{Signature, VerifyingKey};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
@@ -17,6 +17,46 @@ pub const PROFILE: &str = "INSERT INTO profiles(installation,nickname,changed_ms
 ON CONFLICT(installation) DO UPDATE SET nickname=excluded.nickname,changed_ms=excluded.changed_ms
 WHERE excluded.changed_ms > profiles.changed_ms";
 pub const PROFILE_DOMAIN: &[u8] = b"tokenmon.xyz/v1/profile\0";
+
+/// Standings windows the leaderboard offers, by their `?period=` value.
+pub const PERIODS: [&str; 7] = ["day", "week", "30d", "month", "last_month", "all", "custom"];
+
+/// Inclusive UTC dates covered by a standings window, or `None` for an
+/// unknown period or an invalid custom range.
+///
+/// Reports are daily UTC totals, so `day` (last 24 hours) covers yesterday
+/// and today: the smallest whole-day window that always holds the last 24
+/// hours. `week` and `30d` include today. `month` runs from the first of the
+/// current UTC month and `last_month` covers the whole previous month.
+/// `custom` needs canonical `YYYY-MM-DD` dates with `from <= to <= today`.
+pub fn period_range(
+    period: &str,
+    from: Option<&str>,
+    to: Option<&str>,
+    today: NaiveDate,
+) -> Option<(NaiveDate, NaiveDate)> {
+    let epoch = NaiveDate::from_ymd_opt(1970, 1, 1)?;
+    let back = |days| today.checked_sub_days(Days::new(days));
+    let first = today.with_day(1)?;
+    let range = match period {
+        "day" => (back(1)?, today),
+        "week" => (back(6)?, today),
+        "30d" => (back(29)?, today),
+        "month" => (first, today),
+        "last_month" => (first.checked_sub_months(Months::new(1))?, first.pred_opt()?),
+        "all" => (epoch, today),
+        "custom" => {
+            let parse = |s: Option<&str>| {
+                let s = s?;
+                let date = s.parse::<NaiveDate>().ok()?;
+                (date.to_string() == s).then_some(date)
+            };
+            (parse(from)?, parse(to)?)
+        }
+        _ => return None,
+    };
+    (range.0 <= range.1 && range.1 <= today && range.0 >= epoch).then_some(range)
+}
 
 #[derive(Deserialize, Serialize)]
 pub struct Standing {

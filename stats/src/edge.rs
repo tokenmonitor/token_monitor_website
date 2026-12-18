@@ -1,6 +1,6 @@
 use super::{
-    Entry, INGEST, Job, LIMIT, MODELS, PROFILE, STANDINGS, Standing, WEEKLY, page, verify,
-    verify_profile,
+    Entry, INGEST, Job, LIMIT, MODELS, PROFILE, STANDINGS, Standing, WEEKLY, page, period_range,
+    verify, verify_profile,
 };
 use worker::*;
 
@@ -21,24 +21,42 @@ async fn fetch(mut req: Request, env: Env, _: Context) -> Result<Response> {
         if !id.is_empty() && (id.len() != 16 || !id.bytes().all(|c| c.is_ascii_hexdigit())) {
             return Response::error("Invalid public ID", 400);
         }
-        let period = req
-            .url()?
-            .query_pairs()
-            .find(|(k, _)| k == "period")
-            .map(|(_, v)| v.into_owned())
-            .unwrap_or_else(|| "week".into());
-        if !matches!(period.as_str(), "week" | "all") {
+        let query = req.url()?;
+        let param = |name: &str| {
+            query
+                .query_pairs()
+                .find(|(k, _)| k == name)
+                .map(|(_, v)| v.into_owned())
+        };
+        let period = param("period").unwrap_or_else(|| "week".into());
+        let today = chrono::DateTime::from_timestamp_millis(Date::now().as_millis() as i64)
+            .ok_or_else(|| Error::RustError("Invalid clock".into()))?
+            .date_naive();
+        let Some((from, to)) = period_range(
+            &period,
+            param("from").as_deref(),
+            param("to").as_deref(),
+            today,
+        ) else {
             return Response::error("Invalid period", 400);
-        }
+        };
+        let (from, to) = (from.to_string(), to.to_string());
         let rows = env
             .d1("DB")?
             .prepare(STANDINGS)
-            .bind(&[id.to_ascii_lowercase().into(), period.as_str().into()])?
+            .bind(&[
+                id.to_ascii_lowercase().into(),
+                from.as_str().into(),
+                to.as_str().into(),
+            ])?
             .all()
             .await?
             .results::<Standing>()?;
         let mut response = Response::from_json(&rows)?;
-        response.headers_mut().set("X-TokenMon-Period", &period)?;
+        let headers = response.headers_mut();
+        headers.set("X-TokenMon-Period", &period)?;
+        headers.set("X-TokenMon-From", &from)?;
+        headers.set("X-TokenMon-To", &to)?;
         response
             .headers_mut()
             .set("Cache-Control", "private, no-store")?;
