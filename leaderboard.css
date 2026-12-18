@@ -13,6 +13,16 @@ button, summary { cursor: pointer; }
 button:disabled { opacity: .38; cursor: default; }
 #badge, .tag { border: 1px solid var(--line-2); background: var(--bg-2); border-radius: 30px; font-size: 12px; padding: 4px 12px; font-weight: 600; }
 #notice { margin: 16px 0; }
+#range { margin: 4px 0 0; }
+.mark { width: clamp(40px, 6vw, 60px); height: auto; }
+#periods { display: flex; flex-wrap: wrap; gap: 6px; }
+.period { border: 1px solid var(--line-2); border-radius: 30px; padding: 6px 14px; font-size: 13px; font-weight: 500; background: var(--surface); }
+.period:hover { border-color: var(--ink-3); }
+.period[aria-pressed=true] { border-color: var(--good); background: #54b99213; color: var(--good); font-weight: 600; }
+#custom { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin-top: 12px; font-size: 14px; }
+#custom label { display: flex; align-items: center; gap: 6px; color: var(--ink-2); }
+#custom input { width: auto; }
+#invalid { color: var(--risk); font-size: 13px; }
 #comparison, #board { margin: 20px 0; background: var(--surface); border: 1px solid var(--line); border-radius: 22px; box-shadow: var(--shadow); padding: clamp(14px,3vw,28px); }
 #edit, #find { margin-left: auto; }
 #editor { margin-top: 18px; padding: 18px 0 0; border-top: 1px solid var(--line); font-size: 14px; }
@@ -61,4 +71,5 @@ footer a:hover { text-decoration: underline; }
   #find { margin-left: 0; }
   .btn--small { padding-inline: 12px; font-size: 13px; }
   #pages { gap: 4px; font-size: 12px; }
+  .period { padding: 5px 11px; font-size: 12px; }
 }
