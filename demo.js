@@ -151,6 +151,7 @@
       let labelTone = "";
       let opacity = 1;
       let forecastFill = false;
+      let tip = "";
       if (!day.future) {
         // Usage and Forecast share the measured bars.
         const frac = day.spent / daily;
@@ -160,19 +161,27 @@
         opacity = 0.5;
         label = "0%";
       } else {
-        // Forecast: label = free %; yellow/red fill = poured overspend.
+        // Forecast: label = eaten % (used by earlier days); fill height unchanged.
         const free = Math.max(0, daily - day.eaten);
         fill = day.eaten > 0.05 ? Math.min(68, Math.max(6, 68 * day.eaten / daily)) : 0;
         fillColor = free <= 0.05 ? "var(--risk)" : "var(--warning)";
-        label = pctLabel(free);
-        opacity = 0.9;
-        labelTone = free <= 0.05 ? "risk" : day.eaten > 0.05 ? "warning" : "good";
+        label = pctLabel(day.eaten);
+        if (day.eaten <= 0.05) {
+          opacity = 0.5;
+          tip = `Full ${pctLabel(daily)} allowance free`;
+        } else {
+          opacity = 0.9;
+          labelTone = free <= 0.05 ? "risk" : "warning";
+          tip = `${pctLabel(day.eaten)} used by earlier days · ${pctLabel(free)} left`;
+        }
         forecastFill = fill > 0;
       }
       const fillStyle = forecastFill
         ? `--c:color-mix(in srgb, ${fillColor} 27%, var(--mac-card));--h:${fill}px;--i:${i * 45}ms`
         : `--c:${fillColor};--h:${fill}px;--i:${i * 45}ms`;
-      return `<div class="tm-stem${day.future ? ` is-future ${labelTone}` : ""}${day.isToday ? " is-today" : ""}" data-day="${day.future ? (view === "forecast" ? "forecast" : "usage-future") : "usage"}">
+      const futureClass = day.future ? ` is-future${labelTone ? ` ${labelTone}` : ""}` : "";
+      const tipAttr = tip ? ` title="${tip}"` : "";
+      return `<div class="tm-stem${futureClass}${day.isToday ? " is-today" : ""}" data-day="${day.future ? (view === "forecast" ? "forecast" : "usage-future") : "usage"}"${tipAttr}>
         <div class="tm-stem__track">${fill ? `<i style="${fillStyle}"></i>` : ""}</div>
         <div class="tm-stem__labels" style="opacity:${opacity}"><span class="tm-stem__pct">${label}</span><span>${WD[day.d.getDay()].slice(0, 2)}</span></div>
       </div>`;
@@ -201,7 +210,7 @@
   const M = 100 / 30;
 
   // Same shape as tokenmon-ui forecast_pours_overspend_into_the_last_day_first:
-  // three days in, ~17% over pace → last day empty, previous partial, earlier free.
+  // three days in, ~17% over pace → last day full (14%), previous partial, earlier clear (0%).
   const claudeReset = at(addDays(today, 4), 1);
   const claudeFirst = addDays(today, -2);
   const claude = { five: 30, week: 60, values: [21, 19, 20], first: claudeFirst };
@@ -226,7 +235,7 @@
     laterDays: cursorLater,
   };
 
-  // On pace: Forecast future labels flip from 0% to the full daily share (green).
+  // On pace: Forecast future labels stay at 0% (nothing eaten into the days ahead).
   const grokbotReset = at(addDays(today, 6), 12, 25);
   const grokbotFirst = addDays(today, -1);
   // Source split matches the app Usage Breakdown (most used first), including Bot to Bot.

@@ -138,11 +138,15 @@
           <b>0%</b><small>${d}</small>
         </div>`;
       }
-      const tone = f.free <= 0.05 ? "risk" : f.eaten > 0.05 ? "warning" : "good";
+      const clear = f.eaten <= 0.05;
+      const tone = clear ? "" : (f.free <= 0.05 ? "risk" : "warning");
       const h = f.eaten > 0.05 ? Math.min(100, Math.max(9, (f.eaten / daily) * 100)) : 0;
-      return `<div class="viz-budget__day is-future ${tone}">
+      const tip = clear
+        ? `Full ${pctLabel(daily)} allowance free`
+        : `${pctLabel(f.eaten)} used by earlier days · ${pctLabel(f.free)} left`;
+      return `<div class="viz-budget__day is-future${tone ? ` ${tone}` : ""}" title="${tip}">
         <div class="viz-budget__track">${h ? `<i class="is-pour" style="--h:${h}%;--i:${i * 60}ms;--pour:${tone === "risk" ? "var(--risk)" : "var(--warning)"}"></i>` : ""}</div>
-        <b>${pctLabel(f.free)}</b><small>${d}</small>
+        <b${clear ? ' style="opacity:0.5"' : ""}>${pctLabel(f.eaten)}</b><small>${d}</small>
       </div>`;
     }).join("");
     budgetViz.innerHTML = `
