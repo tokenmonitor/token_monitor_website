@@ -182,7 +182,13 @@ fn periods() {
     let range =
         |p: &str| period_range(p, None, None, today).map(|(a, b)| (a.to_string(), b.to_string()));
     let pair = |a: &str, b: &str| Some((a.to_string(), b.to_string()));
-    assert_eq!(range("day"), pair("2026-03-30", "2026-03-31"));
+    assert_eq!(range("today"), pair("2026-03-31", "2026-03-31"));
+    assert_eq!(range("yesterday"), pair("2026-03-30", "2026-03-30"));
+    assert_eq!(range("day"), None);
+    assert_eq!(
+        period_range("yesterday", None, None, d("2026-03-01")),
+        Some((d("2026-02-28"), d("2026-02-28")))
+    );
     assert_eq!(range("week"), pair("2026-03-25", "2026-03-31"));
     assert_eq!(range("30d"), pair("2026-03-02", "2026-03-31"));
     assert_eq!(range("month"), pair("2026-03-01", "2026-03-31"));
@@ -241,7 +247,8 @@ fn standings_follow_the_selected_range() {
     };
     let today = "2026-03-31".parse().unwrap();
     for (period, expected) in [
-        ("day", vec![("a", "11"), ("b", "3")]),
+        ("today", vec![("a", "11")]),
+        ("yesterday", vec![("b", "3")]),
         ("month", vec![("a", "18"), ("b", "3")]),
         ("last_month", vec![("a", "5")]),
         ("all", vec![("a", "23"), ("b", "3")]),
