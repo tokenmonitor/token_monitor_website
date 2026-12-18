@@ -19,14 +19,22 @@ WHERE excluded.changed_ms > profiles.changed_ms";
 pub const PROFILE_DOMAIN: &[u8] = b"tokenmon.xyz/v1/profile\0";
 
 /// Standings windows the leaderboard offers, by their `?period=` value.
-pub const PERIODS: [&str; 7] = ["day", "week", "30d", "month", "last_month", "all", "custom"];
+pub const PERIODS: [&str; 8] = [
+    "today",
+    "yesterday",
+    "week",
+    "30d",
+    "month",
+    "last_month",
+    "all",
+    "custom",
+];
 
 /// Inclusive UTC dates covered by a standings window, or `None` for an
 /// unknown period or an invalid custom range.
 ///
-/// Reports are daily UTC totals, so `day` (last 24 hours) covers yesterday
-/// and today: the smallest whole-day window that always holds the last 24
-/// hours. `week` and `30d` include today. `month` runs from the first of the
+/// Reports are daily UTC totals, so every window covers whole UTC dates.
+/// `today` and `yesterday` are single dates. `week` and `30d` include today. `month` runs from the first of the
 /// current UTC month and `last_month` covers the whole previous month.
 /// `custom` needs canonical `YYYY-MM-DD` dates with `from <= to <= today`.
 pub fn period_range(
@@ -39,7 +47,8 @@ pub fn period_range(
     let back = |days| today.checked_sub_days(Days::new(days));
     let first = today.with_day(1)?;
     let range = match period {
-        "day" => (back(1)?, today),
+        "today" => (today, today),
+        "yesterday" => (back(1)?, back(1)?),
         "week" => (back(6)?, today),
         "30d" => (back(29)?, today),
         "month" => (first, today),
