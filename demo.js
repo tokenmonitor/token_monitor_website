@@ -43,7 +43,7 @@
 
   // Same monochrome glyphs as the desktop panel.
   const icon = name => `<img class="tm-icon" src="assets/icons/${name}.svg" alt="" draggable="false">`;
-  const controls = `<a class="tm-heart" href="support.html" aria-label="Support TokenMon" title="Donate"><span class="heart-icon" aria-hidden="true"></span></a>${icon("gear")}${icon("power")}`;
+  const controls = `<a class="tm-heart" href="support.html" aria-label="Support TokenMon" title="Donate"><span class="heart-icon" aria-hidden="true"></span></a><a class="tm-board" href="/leaderboard" aria-label="TokenMon Leaderboard" title="Send leaderboard report"><svg viewBox="0 0 200 200" aria-hidden="true"><path class="tm-board-star" d="M100 18l9.4 19.1 21.1 3.1-15.3 14.9 3.6 21-18.8-9.9-18.8 9.9 3.6-21-15.3-14.9 21.1-3.1Z"/><g fill="currentColor"><rect x="72" y="88" width="56" height="94" rx="10"/><rect x="14" y="118" width="54" height="64" rx="10"/><rect x="132" y="138" width="54" height="44" rx="10"/></g></svg></a>${icon("gear")}${icon("power")}`;
 
   /* ---------- Dates (Format.resetCaption: "EEE dd MMMM h:mma") ---------- */
   const today = new Date();
