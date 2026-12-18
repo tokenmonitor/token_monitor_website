@@ -204,24 +204,32 @@ fn periods() {
         period_range("month", None, None, d("2026-01-01")),
         Some((d("2026-01-01"), d("2026-01-01")))
     );
-    let custom = |a, b| period_range("custom", Some(a), Some(b), today);
-    assert_eq!(
-        custom("2026-01-10", "2026-02-03"),
-        Some((d("2026-01-10"), d("2026-02-03")))
-    );
-    assert_eq!(custom("2026-03-31", "2026-03-31"), Some((today, today)));
-    for (a, b) in [
-        ("2026-02-03", "2026-01-10"),
-        ("2026-03-01", "2026-04-01"),
-        ("1969-12-31", "2026-01-01"),
-        ("2026-1-10", "2026-02-03"),
-        ("2026-01-10", ""),
-        ("2026-02-30", "2026-03-01"),
-    ] {
-        assert_eq!(custom(a, b), None, "{a}..{b}");
-    }
     for p in PERIODS.iter().filter(|p| **p != "custom") {
         assert!(period_range(p, None, None, today).is_some(), "{p}");
+    }
+    // Custom ranges start no earlier than the leaderboard's launch month.
+    let today = d("2027-03-31");
+    let custom = |a, b| period_range("custom", Some(a), Some(b), today);
+    assert_eq!(
+        custom("2026-10-01", "2026-10-01"),
+        Some((d("2026-10-01"), d("2026-10-01")))
+    );
+    assert_eq!(
+        custom("2027-01-10", "2027-02-03"),
+        Some((d("2027-01-10"), d("2027-02-03")))
+    );
+    assert_eq!(custom("2027-03-31", "2027-03-31"), Some((today, today)));
+    assert_eq!(CUSTOM_START, "2026-10-01");
+    for (a, b) in [
+        ("2026-09-30", "2026-10-05"),
+        ("2027-02-03", "2027-01-10"),
+        ("2027-03-01", "2027-04-01"),
+        ("1969-12-31", "2027-01-01"),
+        ("2027-1-10", "2027-02-03"),
+        ("2027-01-10", ""),
+        ("2027-02-30", "2027-03-01"),
+    ] {
+        assert_eq!(custom(a, b), None, "{a}..{b}");
     }
 }
 
@@ -264,4 +272,38 @@ fn standings_follow_the_selected_range() {
             "{period}"
         );
     }
+}
+
+/// Community totals per date, only for dates with reports, within the range.
+#[test]
+fn daily_totals() {
+    let db = Connection::open_in_memory().unwrap();
+    db.execute_batch(include_str!("../migrations/0001_usage.sql"))
+        .unwrap();
+    db.execute_batch("INSERT INTO usage VALUES ('a','2026-10-01','p','m',5),('a','2026-10-01','p','n',1),('b','2026-10-01','p','m',2),('a','2026-10-03','p','m',7),('a','2026-09-30','p','m',99),('b','2026-10-04','p','m',1000000000000)").unwrap();
+    let mut q = db.prepare(DAILY_TOTALS).unwrap();
+    let rows: Vec<DailyTotal> = q
+        .query_map(["2026-10-01", "2026-10-04"], |r| {
+            Ok(DailyTotal {
+                day: r.get(0)?,
+                tokens: r.get(1)?,
+                ids: r.get(2)?,
+            })
+        })
+        .unwrap()
+        .map(Result::unwrap)
+        .collect();
+    let t = |day: &str, tokens: &str, ids| DailyTotal {
+        day: day.into(),
+        tokens: tokens.into(),
+        ids,
+    };
+    assert_eq!(
+        rows,
+        vec![
+            t("2026-10-01", "8", 2),
+            t("2026-10-03", "7", 1),
+            t("2026-10-04", "1000000000000", 1)
+        ]
+    );
 }
