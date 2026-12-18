@@ -86,11 +86,10 @@ fn replay_and_rollup() {
     );
     db.execute_batch(include_str!("../migrations/0002_profiles.sql"))
         .unwrap();
-    let sql = STANDINGS.replace("'now'", "'2026-12-14'");
     assert_eq!(
         db.query_row(
-            &format!("SELECT value FROM ({sql}) WHERE metric='tokens' AND id='a'"),
-            ["", "week"],
+            &format!("SELECT value FROM ({STANDINGS}) WHERE metric='tokens' AND id='a'"),
+            ["", "2026-12-08", "2026-12-14"],
             |r| r.get::<_, String>(0)
         )
         .unwrap(),
@@ -151,7 +150,7 @@ fn full_cohort_and_profile_retries() {
         db.execute(PROFILE, (me, name, t)).unwrap();
     }
     db.execute_batch("INSERT INTO usage VALUES ('outside','2026-12-15','a','b',1000),('outside','2026-12-07','a','b',1000)").unwrap();
-    let sql = STANDINGS.replace("'now'", "'2026-12-14'");
+    let sql = STANDINGS;
     for _ in 0..2 {
         db.execute(HISTORICAL_WEEK, ["2026-12-07"]).unwrap();
     }
@@ -164,13 +163,98 @@ fn full_cohort_and_profile_retries() {
             &format!(
                 "SELECT value,participants FROM ({sql}) WHERE metric='tokens' AND id='outside'"
             ),
-            ["", "all"],
+            ["", "1970-01-01", "2026-12-14"],
             |r| Ok((r.get(0)?, r.get(1)?)),
         )
         .unwrap();
     assert_eq!(all, ("1000".into(), 103));
     for (metric, rank) in [("tokens", 102), ("peak", 102), ("days", 1)] {
-        let row:(String,i32,i32,i32)=db.query_row(&format!("SELECT nickname,place,below,participants FROM ({sql}) WHERE id=?1 AND metric=?3"),[me,"week",metric],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?))).unwrap();
+        let row:(String,i32,i32,i32)=db.query_row(&format!("SELECT nickname,place,below,participants FROM ({sql}) WHERE id=?1 AND metric=?4"),[me,"2026-12-08","2026-12-14",metric],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?))).unwrap();
         assert_eq!(row, (String::new(), rank, 0, 102));
+    }
+}
+
+/// Each leaderboard window maps to whole UTC dates; bad ranges are refused.
+#[test]
+fn periods() {
+    let d = |s: &str| s.parse::<chrono::NaiveDate>().unwrap();
+    let today = d("2026-03-31");
+    let range =
+        |p: &str| period_range(p, None, None, today).map(|(a, b)| (a.to_string(), b.to_string()));
+    let pair = |a: &str, b: &str| Some((a.to_string(), b.to_string()));
+    assert_eq!(range("day"), pair("2026-03-30", "2026-03-31"));
+    assert_eq!(range("week"), pair("2026-03-25", "2026-03-31"));
+    assert_eq!(range("30d"), pair("2026-03-02", "2026-03-31"));
+    assert_eq!(range("month"), pair("2026-03-01", "2026-03-31"));
+    assert_eq!(range("last_month"), pair("2026-02-01", "2026-02-28"));
+    assert_eq!(range("all"), pair("1970-01-01", "2026-03-31"));
+    assert_eq!(range("year"), None);
+    assert_eq!(range("custom"), None);
+    assert_eq!(
+        period_range("last_month", None, None, d("2026-01-05")),
+        Some((d("2025-12-01"), d("2025-12-31")))
+    );
+    assert_eq!(
+        period_range("month", None, None, d("2026-01-01")),
+        Some((d("2026-01-01"), d("2026-01-01")))
+    );
+    let custom = |a, b| period_range("custom", Some(a), Some(b), today);
+    assert_eq!(
+        custom("2026-01-10", "2026-02-03"),
+        Some((d("2026-01-10"), d("2026-02-03")))
+    );
+    assert_eq!(custom("2026-03-31", "2026-03-31"), Some((today, today)));
+    for (a, b) in [
+        ("2026-02-03", "2026-01-10"),
+        ("2026-03-01", "2026-04-01"),
+        ("1969-12-31", "2026-01-01"),
+        ("2026-1-10", "2026-02-03"),
+        ("2026-01-10", ""),
+        ("2026-02-30", "2026-03-01"),
+    ] {
+        assert_eq!(custom(a, b), None, "{a}..{b}");
+    }
+    for p in PERIODS.iter().filter(|p| **p != "custom") {
+        assert!(period_range(p, None, None, today).is_some(), "{p}");
+    }
+}
+
+/// The range filter keeps only the selected UTC dates.
+#[test]
+fn standings_follow_the_selected_range() {
+    let db = Connection::open_in_memory().unwrap();
+    db.execute_batch(include_str!("../migrations/0001_usage.sql"))
+        .unwrap();
+    db.execute_batch(include_str!("../migrations/0002_profiles.sql"))
+        .unwrap();
+    db.execute_batch("INSERT INTO usage VALUES ('a','2026-02-27','p','m',5),('a','2026-03-01','p','m',7),('a','2026-03-31','p','m',11),('b','2026-03-30','p','m',3)").unwrap();
+    let total = |from: &str, to: &str| -> Vec<(String, String)> {
+        let mut q = db
+            .prepare(&format!(
+                "SELECT id,value FROM ({STANDINGS}) WHERE metric='tokens' ORDER BY id"
+            ))
+            .unwrap();
+        q.query_map(["", from, to], |r| Ok((r.get(0)?, r.get(1)?)))
+            .unwrap()
+            .map(Result::unwrap)
+            .collect()
+    };
+    let today = "2026-03-31".parse().unwrap();
+    for (period, expected) in [
+        ("day", vec![("a", "11"), ("b", "3")]),
+        ("month", vec![("a", "18"), ("b", "3")]),
+        ("last_month", vec![("a", "5")]),
+        ("all", vec![("a", "23"), ("b", "3")]),
+    ] {
+        let (from, to) = period_range(period, None, None, today).unwrap();
+        let expected: Vec<_> = expected
+            .into_iter()
+            .map(|(a, b)| (a.to_string(), b.to_string()))
+            .collect();
+        assert_eq!(
+            total(&from.to_string(), &to.to_string()),
+            expected,
+            "{period}"
+        );
     }
 }

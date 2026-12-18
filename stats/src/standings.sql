@@ -1,7 +1,8 @@
+-- ?2 and ?3 are the inclusive UTC dates from period_range().
 -- Aggregate before ranking. Filtering to the top 100 earlier would skew percentiles.
 WITH daily AS (
   SELECT installation,day,sum(tokens) AS amount
-  FROM usage WHERE day >= CASE WHEN ?2='all' THEN '1970-01-01' ELSE date('now','-6 days') END AND day <= date('now')
+  FROM usage WHERE day >= ?2 AND day <= ?3
   GROUP BY installation,day
 ), totals AS (
   SELECT installation,sum(amount) AS total,max(amount) AS peak,count(*) AS days
