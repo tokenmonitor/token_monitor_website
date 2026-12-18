@@ -26,12 +26,12 @@ function avatar(id) {
 }
 
 // Local preview only. The live API ranks the entire cohort in SQLite.
-function examples() {
+function examples(span = 7) {
   const names = ["fern", "", "orbit", "olive", "", "northstar", "", "cedar", "dusk", "", "atlas", "river"];
   const users = Array.from({length: 32}, (_,i) => {
     const id = ((BigInt(i+1)*0x9e3779b97f4a7c15n) & 0xffffffffffffffffn).toString(16).padStart(16,"0");
-    const days = 7 - (i*5 % 6);
-    const tokens = Math.round(3100000000 / (i+1) ** 1.25);
+    const days = Math.max(1, Math.round((7 - (i*5 % 6)) * span / 7));
+    const tokens = Math.round(3100000000 * span / 7 / (i+1) ** 1.25);
     const peak = Math.ceil(tokens / days + (tokens - tokens / days) * ((i*13)%17)/32);
     return {id, nickname:names[i%names.length] && (names[i%names.length]+(i>=12 ? i : "")), tokens, peak, days};
   });
@@ -155,65 +155,145 @@ async function propose(name) {
 get("editor").onsubmit = event => { event.preventDefault(); propose(get("nickname").value); };
 get("clear").onclick = () => propose("");
 
-async function init() {
-  const fragment=new URLSearchParams(location.hash.slice(1));
-  const personal=fragment.has("me") || fragment.has("profile");
-  if (/^[a-f0-9]{16}$/.test(fragment.get("me"))) me=fragment.get("me");
-  if (fragment.has("profile")) {
-    history.replaceState(null,"",location.pathname);
-    get("badge").textContent="Settings";
-    get("notice").textContent="This link is obsolete. To change your public nickname, use Settings → Data in the latest TokenMon.";
+const Range = window.TokenMonRange;
+let selection = Range.fromSearch(location.search), personal = false, previewing = false, loads = 0;
+const fmt = new Intl.DateTimeFormat("en",{month:"short",day:"numeric",year:"numeric",timeZone:"UTC"});
+const utc = text => new Date(text+"T00:00:00Z");
+const span = r => r ? Math.round((utc(r[1]) - utc(r[0])) / 864e5) + 1 : 7;
+
+function describe(from, to) {
+  const title = Range.PERIODS.find(p => p[0]===selection.period)[1];
+  if (selection.period==="all") return "All reported days · UTC";
+  const dates = from===to ? fmt.format(utc(from)) : fmt.formatRange(utc(from), utc(to));
+  const note = {day:"Yesterday and today", week:"Last 7 days including today", "30d":"Last 30 days including today"}[selection.period] || title;
+  return dates+" · "+note+" · UTC";
+}
+
+function periods() {
+  get("periods").replaceChildren();
+  for (const [key, title] of Range.PERIODS) {
+    const btn = node("button", title, "period");
+    btn.type = "button";
+    btn.setAttribute("aria-pressed", String(selection.period===key));
+    btn.onclick = () => {
+      if (key==="custom") {
+        const form = get("custom");
+        form.hidden = false;
+        const today = Range.iso(new Date());
+        const r = Range.range(selection.period, selection.from, selection.to, new Date()) || Range.range("week", "", "", new Date());
+        get("from").max = get("to").max = today;
+        get("from").min = get("to").min = "1970-01-01";
+        get("from").value ||= r[0];
+        get("to").value ||= r[1];
+        get("from").focus();
+        for (const b of get("periods").children) b.setAttribute("aria-pressed", String(b===btn));
+        return;
+      }
+      choose({period:key, from:"", to:""});
+    };
+    get("periods").append(btn);
+  }
+  get("custom").hidden = selection.period!=="custom";
+  if (selection.period==="custom") {
+    get("from").value = selection.from;
+    get("to").value = selection.to;
+  }
+}
+
+function choose(next) {
+  selection = next;
+  const q = Range.params(selection);
+  if (previewing) q.set("preview", "");
+  const search = q.size ? "?"+q.toString().replace(/preview=(&|$)/, "preview$1") : "";
+  history.replaceState(null, "", location.pathname+search+location.hash);
+  periods();
+  load();
+}
+
+get("custom").onsubmit = event => {
+  event.preventDefault();
+  const from = get("from").value, to = get("to").value;
+  if (!Range.range("custom", from, to, new Date())) {
+    get("invalid").textContent = "Pick a start date on or before the end date, and no later than today (UTC).";
     return;
   }
-  const all=new URLSearchParams(location.search).get("period")==="all";
-  const end=new Date();
+  get("invalid").textContent = "";
+  choose({period:"custom", from, to});
+};
 
-  const start=new Date(end);
-  start.setUTCDate(end.getUTCDate()-6);
-  const fmt=new Intl.DateTimeFormat("en",{month:"short",day:"numeric",year:"numeric",timeZone:"UTC"});
-  get("dates").textContent=fmt.formatRange(start,end)+" · Last 7 days including today · UTC";
-  if(all)get("dates").textContent="All reported days · UTC";
-  sample=!personal && !all && new URLSearchParams(location.search).has("preview");
+async function load() {
+  const ticket = ++loads;
+  const local = Range.range(selection.period, selection.from, selection.to, new Date());
+  if (!local) {
+    selection = {period:Range.DEFAULT, from:"", to:""};
+    return choose(selection);
+  }
+  get("dates").textContent = describe(local[0], local[1]);
+  sample = previewing;
+  page = 0;
   if (!sample) {
+    get("notice").textContent = "Loading standings…";
     try {
-      const params=new URLSearchParams();
-      if(me)params.set("me",me);
-      if(all)params.set("period","all");
-      const res=await fetch("/api/v1/stats"+(params.size ? "?"+params : ""),{credentials:"omit",redirect:"error",signal:AbortSignal.timeout(9000)});
-      if(!res.ok || !res.headers.get("content-type")?.includes("application/json")) throw Error();
-      const toggle=get("period");
-      toggle.textContent=all?"Last 7 days":"All time";
-      toggle.href="/leaderboard"+(all?"":"?period=all")+location.hash;
-      toggle.hidden=!all && !res.headers.has("X-TokenMon-Period");
-      if(all && res.headers.get("X-TokenMon-Period")!=="all")throw Error();
-      const rows=await res.json();
-      if(!Array.isArray(rows)) throw Error();
-      data=rows;
-      get("weekly").hidden=false;
-      get("badge").textContent="Public reports";
-      get("notice").textContent=!data.length ? (all?"No reports yet.":"No reports for this week yet.") :
+      const params = Range.params(selection);
+      if (me) params.set("me", me);
+      const res = await fetch("/api/v1/stats"+(params.size ? "?"+params : ""),{credentials:"omit",redirect:"error",signal:AbortSignal.timeout(9000)});
+      if (ticket!==loads) return;
+      if (!res.ok || !res.headers.get("content-type")?.includes("application/json")) throw Error();
+      const from = res.headers.get("X-TokenMon-From"), to = res.headers.get("X-TokenMon-To");
+      // An older Worker ignores ?period= and only knows the last 7 days.
+      get("range").hidden = !from;
+      if (!from && selection.period!==Range.DEFAULT) throw Error();
+      if (from && to) get("dates").textContent = describe(from, to);
+      const rows = await res.json();
+      if (ticket!==loads) return;
+      if (!Array.isArray(rows)) throw Error();
+      data = rows;
+      get("weekly").hidden = false;
+      get("badge").textContent = "Public reports";
+      get("notice").textContent = !data.length ? "No reports in this period yet." :
         me && !mine(metric) ? "No reports for your ID in this period. Showing public standings." :
         "Opt-in reports · Top 100 per metric"+(me ? " and your place" : "");
     } catch {
-      if (personal || all) {
-        get("badge").textContent="Offline";
-        get("notice").textContent="Live standings are unavailable. Check back later.";
+      if (ticket!==loads) return;
+      if (personal || selection.period!==Range.DEFAULT) {
+        data = [];
+        render();
+        get("range").hidden = false;
+        get("badge").textContent = "Offline";
+        get("notice").textContent = "Live standings are unavailable. Check back later.";
         get("notice").append(" ",Object.assign(node("a","Explore sample data"),{href:"/leaderboard?preview"}));
         return;
       }
-      sample=true;
+      sample = true;
     }
   }
   if (sample) {
-    get("edit").textContent="Try a nickname";
-    get("propose").textContent="Preview name";
-    get("explain").textContent="This sample name stays in the page until you reload. No changes are sent to the app.";
-    data=examples();
-    me=data[6].id;
-    get("badge").textContent="Preview";
-    get("notice").textContent="Sample data only. Try a nickname or select a metric to see how this example compares. Nothing is published.";
+    previewing = true;
+    get("range").hidden = false;
+    get("edit").textContent = "Try a nickname";
+    get("propose").textContent = "Preview name";
+    get("explain").textContent = "This sample name stays in the page until you reload. No changes are sent to the app.";
+    data = examples(span(local));
+    me = data[6].id;
+    get("badge").textContent = "Preview";
+    get("notice").textContent = "Sample data only. Try a nickname or select a metric to see how this example compares. Nothing is published.";
   }
-  get("profile").hidden=false;
+  get("profile").hidden = false;
   render();
+}
+
+function init() {
+  const fragment = new URLSearchParams(location.hash.slice(1));
+  personal = fragment.has("me") || fragment.has("profile");
+  if (/^[a-f0-9]{16}$/.test(fragment.get("me"))) me = fragment.get("me");
+  if (fragment.has("profile")) {
+    history.replaceState(null,"",location.pathname);
+    get("badge").textContent = "Settings";
+    get("notice").textContent = "This link is obsolete. To change your public nickname, use Settings → Data in the latest TokenMon.";
+    return;
+  }
+  previewing = !personal && new URLSearchParams(location.search).has("preview");
+  periods();
+  load();
 }
 init();
