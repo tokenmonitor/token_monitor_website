@@ -46,7 +46,6 @@ const mine = key => data.find(row => row.metric === key && row.id === me);
 function table() {
   const rows = data.filter(row=>row.metric===metric);
   const visible = rows.slice(page*limit,(page+1)*limit);
-  get("title").textContent = metrics[metric];
   get("unit").textContent = metric==="days" ? "Days" : "Tokens";
   get("rows").replaceChildren();
   for (const row of visible) {
@@ -75,23 +74,25 @@ function table() {
 
 function render() {
   const self = mine(metric);
-  get("comparison").hidden = get("board").hidden = !data.length;
+  get("board").hidden = !data.length;
   if (!data.length) return;
-  get("name").textContent = self ? label(self) : "Community totals";
+  get("name").textContent = self ? label(self) : data[0].participants+" reporting IDs";
   get("avatar").replaceChildren(...(self ? [avatar(me)] : []));
-  get("key").textContent = self ? (sample ? "Demo ID " : "Public ID ")+me : data[0].participants+" reporting IDs";
+  get("key").textContent = self ? (sample ? "Demo ID " : "")+me : "";
 
   get("metrics").replaceChildren();
   for (const [key,title] of Object.entries(metrics)) {
     const row = mine(key) || data.find(r=>r.metric===key);
     const btn = node("button",title,"metric");
+    btn.type = "button";
     btn.setAttribute("aria-pressed",String(metric===key));
-    const detail = self ? "#"+row.place+" of "+row.participants+" · "+(row.participants>1 ? ordinal(percent(row))+" percentile" : "No peers yet") : "Highest reported";
     const bar = node("span","","meter");
     const fill = node("i");
-    fill.style.width = (percent(row) ?? 0)+"%";
+    fill.style.width = (self ? percent(row) ?? 0 : 100)+"%";
     bar.append(fill);
-    btn.append(node("strong",compact(row)),node("small",detail),bar);
+    btn.append(node("strong",compact(row)));
+    if (self) btn.append(node("small","#"+row.place+" of "+row.participants+" · "+(row.participants>1 ? ordinal(percent(row))+" percentile" : "No peers yet")));
+    btn.append(bar);
     btn.onclick = () => {
       metric=key;
       page=0;
@@ -100,9 +101,6 @@ function render() {
     };
     get("metrics").append(btn);
   }
-  get("insight").textContent = self && self.participants>1 ?
-    (sample ? "This example ranks" : "Your ID ranks")+" above "+self.below+" of "+(self.participants-1)+" other IDs for "+metrics[metric].toLowerCase()+"." :
-    "Select a metric to sort the standings. Equal values share the same place.";
   table();
 }
 
@@ -158,16 +156,11 @@ get("clear").onclick = () => propose("");
 const Range = window.TokenMonRange;
 let selection = Range.fromSearch(location.search), personal = false, previewing = false, loads = 0;
 const fmt = new Intl.DateTimeFormat("en",{month:"short",day:"numeric",year:"numeric",timeZone:"UTC"});
+const Models = window.TokenMonModels;
+let tab = new URLSearchParams(location.search).get("tab")==="models" ? "models" : "overall";
+let provider = "claude", modelRows = [];
 const utc = text => new Date(text+"T00:00:00Z");
 const span = r => r ? Math.round((utc(r[1]) - utc(r[0])) / 864e5) + 1 : 7;
-
-function describe(from, to) {
-  const title = Range.PERIODS.find(p => p[0]===selection.period)[1];
-  if (selection.period==="all") return "All reported days · UTC";
-  const dates = from===to ? fmt.format(utc(from)) : fmt.formatRange(utc(from), utc(to));
-  const note = {today:"Today so far", week:"Last 7 days including today", "30d":"Last 30 days including today"}[selection.period] || title;
-  return dates+" · "+note+" · UTC";
-}
 
 function periods() {
   get("periods").replaceChildren();
@@ -202,12 +195,26 @@ function periods() {
 
 function choose(next) {
   selection = next;
+  address();
+  periods();
+  load();
+}
+
+// Keep the period, tab and preview flag in the address bar.
+function address() {
   const q = Range.params(selection);
+  if (tab==="models") q.set("tab", tab);
   if (previewing) q.set("preview", "");
   const search = q.size ? "?"+q.toString().replace(/preview=(&|$)/, "preview$1") : "";
   history.replaceState(null, "", location.pathname+search+location.hash);
-  periods();
-  load();
+}
+
+function show(next) {
+  tab = next;
+  for (const b of get("tabs").children) b.setAttribute("aria-pressed", String(b.dataset.tab===tab));
+  get("overall").hidden = tab!=="overall";
+  get("models").hidden = tab!=="models";
+  if (tab==="overall" && !get("trend").hidden) draw();
 }
 
 get("custom").onsubmit = event => {
@@ -228,11 +235,10 @@ async function load() {
     selection = {period:Range.DEFAULT, from:"", to:""};
     return choose(selection);
   }
-  get("dates").textContent = describe(local[0], local[1]);
   sample = previewing;
   page = 0;
   if (!sample) {
-    get("notice").textContent = "Loading standings…";
+    notice("Loading standings…");
     try {
       const params = Range.params(selection);
       if (me) params.set("me", me);
@@ -243,17 +249,15 @@ async function load() {
       // An older Worker ignores ?period= and only knows the last 7 days.
       get("range").hidden = !from;
       if (!from && selection.period!==Range.DEFAULT) throw Error();
-      if (from && to) get("dates").textContent = describe(from, to);
       const rows = await res.json();
       if (ticket!==loads) return;
       if (!Array.isArray(rows)) throw Error();
       data = rows;
       daily(from || local[0], to || local[1], ticket);
-      get("weekly").hidden = false;
-      get("badge").textContent = "Public reports";
-      get("notice").textContent = !data.length ? "No reports in this period yet." :
-        me && !mine(metric) ? "No reports for your ID in this period. Showing public standings." :
-        "Opt-in reports · Top 100 per metric"+(me ? " and your place" : "");
+      community(ticket);
+      badge("");
+      notice(!data.length ? "No reports in this period yet." :
+        me && !mine(metric) ? "No reports for your ID in this period. Showing public standings." : "");
     } catch {
       if (ticket!==loads) return;
       if (personal || selection.period!==Range.DEFAULT) {
@@ -261,8 +265,9 @@ async function load() {
         render();
         get("trend").hidden = true;
         get("range").hidden = false;
-        get("badge").textContent = "Offline";
-        get("notice").textContent = "Live standings are unavailable. Check back later.";
+        models(null, null, null);
+        badge("Offline");
+        notice("Live standings are unavailable. Check back later.");
         get("notice").append(" ",Object.assign(node("a","Explore sample data"),{href:"/leaderboard?preview"}));
         return;
       }
@@ -278,11 +283,128 @@ async function load() {
     data = examples(span(local));
     trend(sampleDays(local[0], local[1]), local[0], local[1]);
     me = data[6].id;
-    get("badge").textContent = "Preview";
-    get("notice").textContent = "Sample data only. Try a nickname or select a metric to see how this example compares. Nothing is published.";
+    models(...sampleModels(data));
+    badge("Preview");
+    notice("Sample data only. Nothing is published.");
   }
-  get("profile").hidden = false;
   render();
+}
+
+function badge(text) {
+  get("badge").textContent = text;
+  get("badge").hidden = !text;
+}
+function notice(text) {
+  get("notice").textContent = text;
+  get("notice").hidden = !text;
+}
+
+// A list from the stats API, or null when it cannot be had.
+async function list(path) {
+  try {
+    const res = await fetch(path,{credentials:"omit",redirect:"error",signal:AbortSignal.timeout(9000)});
+    if (!res.ok || !res.headers.get("content-type")?.includes("application/json")) return null;
+    const rows = await res.json();
+    return Array.isArray(rows) ? rows : null;
+  } catch {
+    return null;
+  }
+}
+
+async function community(ticket) {
+  const params = Range.params(selection);
+  const query = params.size ? "?"+params : "";
+  const [totals, mix, week] = await Promise.all([
+    list("/api/v1/stats/models"+query), list("/api/v1/stats/mix"+query), list("/api/v1/stats/weekly")
+  ]);
+  if (ticket===loads) models(totals, mix, week);
+}
+
+function track(shares) {
+  const el = node("span","","track");
+  for (const [family, share, title] of shares) {
+    const part = node("i","","f-"+family);
+    part.style.width = 100*share+"%";
+    if (title) part.title = title;
+    el.append(part);
+  }
+  return el;
+}
+
+function modelBars(id, entries) {
+  const top = entries[0]?.tokens || 1;
+  get(id).replaceChildren(...entries.map(m => {
+    const li = node("li");
+    const value = node("strong",format.format(m.tokens));
+    value.title = m.tokens.toLocaleString("en")+" tokens";
+    li.append(node("b",Models.name(m.key)), track([[Models.family(m.key), m.tokens/top]]), value);
+    return li;
+  }));
+}
+
+// Draw everything that is grouped by model. A null list hides its card.
+function models(totals, mix, week) {
+  modelRows = totals || [];
+  get("popular").hidden = !modelRows.length;
+  modelBars("popular-rows", Models.byModel(modelRows).slice(0,5));
+
+  get("mix").hidden = !mix || !modelRows.length;
+  const members = Models.members(mix || []);
+  get("mix-empty").hidden = members.length>0;
+  get("legend").replaceChildren(...(members.length ? Models.FAMILIES.map(([key,title]) => node("li",title,"f-"+key)) : []));
+  get("mix-rows").replaceChildren(...members.map(m => {
+    const li = node("li");
+    const who = node("span","","person");
+    who.append(avatar(m.id), node("b",label(m)));
+    who.title = m.id;
+    li.append(who, track(m.shares.map(s => [s.family, s.share, s.title+" "+Math.round(100*s.share)+"%"])));
+    return li;
+  }));
+  providers();
+
+  get("weekly").hidden = !week?.length;
+  get("weekly-rows").replaceChildren(...(week || []).map((row, i) => {
+    const tr = node("tr");
+    const model = node("td");
+    model.append(node("b",Models.name(row.model)), node("small",Models.PROVIDERS.find(p => p[0]===row.provider)?.[1] || row.provider));
+    tr.append(node("td","#"+(i+1)), node("td",dayLabel.format(utc(row.week))), model, node("td",Number(row.tokens).toLocaleString("en")));
+    return tr;
+  }));
+}
+
+function providers() {
+  const all = Models.byProvider(modelRows);
+  const chosen = all.find(p => p.id===provider) || all[0];
+  get("providers").replaceChildren(...all.map(p => {
+    const btn = node("button",p.title,"provider p-"+p.id);
+    btn.type = "button";
+    btn.setAttribute("aria-pressed", String(p===chosen));
+    btn.append(node("strong",format.format(p.tokens)));
+    btn.onclick = () => {
+      provider = p.id;
+      providers();
+      get("providers").querySelector('[aria-pressed="true"]').focus({preventScroll:true});
+    };
+    return btn;
+  }));
+  get("provider-title").textContent = chosen.title;
+  get("provider-empty").hidden = chosen.models.length>0;
+  modelBars("provider-rows", chosen.models);
+}
+
+// Model totals, mixes and one week that agree with the sample standings.
+function sampleModels(standings) {
+  const ids = ["claude-sonnet-5-5","claude-opus-5-5","claude-haiku-5-5","composer"];
+  const users = standings.filter(r=>r.metric==="tokens");
+  const total = users.reduce((n,r)=>n+Number(r.value),0);
+  const totals = [["claude",ids[0],.48],["claude",ids[1],.39],["claude",ids[2],.05],["cursor",ids[3],.08]]
+    .map(([provider,model,share]) => ({provider, model, tokens:String(Math.round(total*share))}));
+  const mix = users.slice(0,5).flatMap((u,i) => [ids[0],ids[1],ids[3]].map((model,k) => ({
+    id:u.id, nickname:u.nickname, model, tokens:String(Math.round(Number(u.value)*[.5,.4,.1][(i+k)%3]))
+  })));
+  const monday = new Date();
+  monday.setUTCDate(monday.getUTCDate()-((monday.getUTCDay()+6)%7)-7);
+  return [totals, mix, totals.map(t => ({week:Range.iso(monday), ...t}))];
 }
 
 const Chart = window.TokenMonChart;
@@ -328,10 +450,6 @@ function trend(rows, from, to) {
   get("trend").hidden = false;
   get("trend-total").textContent = format.format(total);
   get("trend-total").title = total.toLocaleString("en")+" tokens";
-  const peak = series.reduce((best, r) => r.tokens > best.tokens ? r : best, series[0] || {tokens:0});
-  get("trend-caption").textContent = !total ? "No reports in this period yet." :
-    series.length < 2 ? "One UTC day. Pick a longer period to see the curve." :
-    "Total tokens per UTC day · peak "+format.format(peak.tokens)+" on "+dayLabel.format(utc(peak.day))+(sample ? " · sample data" : "");
   get("trend-rows").replaceChildren(...series.map(r => {
     const tr = node("tr");
     tr.append(node("td", fmt.format(utc(r.day))), node("td", r.tokens.toLocaleString("en")), node("td", String(r.ids)));
@@ -362,7 +480,8 @@ function draw() {
     label.textContent = format.format(v);
     root.append(label);
   }
-  const ticks = n <= 8 ? series.map((_, i) => i) : [0, Math.round((n - 1) / 2), n - 1];
+  // A date label needs about 60px; narrow charts keep the ends and the middle.
+  const ticks = n * 60 <= W ? series.map((_, i) => i) : [0, Math.round((n - 1) / 2), n - 1];
   for (const i of ticks) {
     const label = svg("text", {class: "axis", x: x(i), y: H - 6, "text-anchor": i === 0 ? "start" : i === n - 1 ? "end" : "middle"});
     label.textContent = dayLabel.format(utc(series[i].day));
@@ -402,6 +521,33 @@ function draw() {
 }
 
 let resizing = 0;
+for (const b of get("tabs").children) b.onclick = () => { show(b.dataset.tab); address(); };
+get("all-models").onclick = () => { show("models"); address(); scrollTo({top:0}); };
+
+// The Join button only asks the running app to open its own join sheet; the
+// request carries nothing and consent happens in the app.
+get("join").onclick = () => {
+  get("join-reply").textContent = "";
+  get("join-dialog").showModal();
+};
+get("join-close").onclick = () => get("join-dialog").close();
+get("join-open").onclick = async () => {
+  const button = get("join-open"), reply = get("join-reply");
+  button.disabled = true;
+  reply.textContent = "If prompted, allow this site to connect to the app on this device.";
+  try {
+    const response = await fetch("http://127.0.0.1:47292/join", {
+      method:"POST", credentials:"omit", redirect:"error", referrerPolicy:"no-referrer", signal:AbortSignal.timeout(20000)
+    });
+    if (response.status!==202) throw Error();
+    reply.textContent = "Continue in TokenMon.";
+  } catch {
+    reply.textContent = "Couldn’t reach TokenMon. Open the latest version and try again.";
+  } finally {
+    button.disabled = false;
+  }
+};
+
 addEventListener("resize", () => {
   cancelAnimationFrame(resizing);
   resizing = requestAnimationFrame(() => { if (!get("trend").hidden) draw(); });
@@ -413,11 +559,12 @@ function init() {
   if (/^[a-f0-9]{16}$/.test(fragment.get("me"))) me = fragment.get("me");
   if (fragment.has("profile")) {
     history.replaceState(null,"",location.pathname);
-    get("badge").textContent = "Settings";
-    get("notice").textContent = "This link is obsolete. To change your public nickname, use Settings → Data in the latest TokenMon.";
+    badge("Settings");
+    notice("This link is obsolete. To change your public nickname, use Settings → Data in the latest TokenMon.");
     return;
   }
   previewing = !personal && new URLSearchParams(location.search).has("preview");
+  show(tab);
   periods();
   load();
 }
