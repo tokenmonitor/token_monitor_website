@@ -145,9 +145,11 @@ fn full_cohort_and_profile_retries() {
         )
         .unwrap();
     }
+    db.execute_batch(include_str!("../migrations/0003_show_mix.sql"))
+        .unwrap();
     let me = "0000000000000001";
     for (name, t) in [("fern", 1), ("", 3), ("late", 2)] {
-        db.execute(PROFILE, (me, name, t)).unwrap();
+        db.execute(PROFILE, (me, name, t, None::<u8>)).unwrap();
     }
     db.execute_batch("INSERT INTO usage VALUES ('outside','2026-12-15','a','b',1000),('outside','2026-12-07','a','b',1000)").unwrap();
     let sql = STANDINGS;
@@ -313,10 +315,40 @@ fn migrated() -> Connection {
     for sql in [
         include_str!("../migrations/0001_usage.sql"),
         include_str!("../migrations/0002_profiles.sql"),
+        include_str!("../migrations/0003_show_mix.sql"),
     ] {
         db.execute_batch(sql).unwrap();
     }
     db
+}
+
+/// A member appears in the model mix only after opting in; a later change that
+/// omits the choice keeps it, and switching it off removes them.
+#[test]
+fn model_mix_is_opt_in() {
+    let db = migrated();
+    db.execute_batch("INSERT INTO usage VALUES ('a','2026-12-13','claude','opus',5),('a','2026-12-14','claude','sonnet',9),('b','2026-12-13','cursor','composer',50)").unwrap();
+    let mix = || -> Vec<(String, String, String)> {
+        db.prepare(MODEL_MIX)
+            .unwrap()
+            .query_map(["2026-12-13", "2026-12-14"], |r| {
+                Ok((r.get(0)?, r.get(2)?, r.get(3)?))
+            })
+            .unwrap()
+            .map(Result::unwrap)
+            .collect()
+    };
+    assert!(mix().is_empty());
+    db.execute(PROFILE, ("a", "fern", 1, Some(1u8))).unwrap();
+    let shown = [
+        ("a".into(), "sonnet".into(), "9".into()),
+        ("a".into(), "opus".into(), "5".into()),
+    ];
+    assert_eq!(mix(), shown);
+    db.execute(PROFILE, ("a", "moss", 2, None::<u8>)).unwrap();
+    assert_eq!(mix(), shown);
+    db.execute(PROFILE, ("a", "moss", 3, Some(0u8))).unwrap();
+    assert!(mix().is_empty());
 }
 
 /// Model totals sum every installation over exactly the requested dates.
@@ -345,4 +377,28 @@ fn model_totals_follow_the_window() {
         .query_row(WEEKLY_TOTALS, [], |r| Ok((r.get(0)?, r.get(3)?)))
         .unwrap();
     assert_eq!((week.as_str(), tokens.as_str()), ("2026-12-07", "105"));
+}
+
+/// The signed profile carries the model-mix choice, and may leave it out.
+#[test]
+fn profile_carries_the_mix_choice() {
+    let key = SigningKey::from_bytes(&[42; 32]);
+    let now = NOW * 1000;
+    let public = hex::encode(key.verifying_key().to_bytes());
+    for (extra, expected) in [
+        (serde_json::json!({}), None),
+        (serde_json::json!({"show_mix":true}), Some(true)),
+        (serde_json::json!({"show_mix":false}), Some(false)),
+    ] {
+        let mut body = serde_json::json!({"nickname":"fern","changed_ms":now});
+        body.as_object_mut()
+            .unwrap()
+            .extend(extra.as_object().unwrap().clone());
+        let body = serde_json::to_vec(&body).unwrap();
+        let sig = hex::encode(key.sign(&[PROFILE_DOMAIN, &body].concat()).to_bytes());
+        let Some(Job::Profile { show_mix, .. }) = verify_profile(&body, &public, &sig, now) else {
+            panic!("valid profile")
+        };
+        assert_eq!(show_mix, expected);
+    }
 }
