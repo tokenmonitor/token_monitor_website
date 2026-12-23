@@ -402,3 +402,23 @@ fn profile_carries_the_mix_choice() {
         assert_eq!(show_mix, expected);
     }
 }
+
+/// A profile without a nickname keeps the stored name; an empty one removes it.
+#[test]
+fn a_profile_without_a_nickname_keeps_the_name() {
+    let db = migrated();
+    let put = |name: Option<&str>, changed: i64, show: Option<u8>| {
+        db.execute(PROFILE, rusqlite::params!["a", name, changed, show])
+            .unwrap();
+        db.query_row(
+            "SELECT nickname, show_mix FROM profiles WHERE installation='a'",
+            [],
+            |r| Ok((r.get::<_, String>(0)?, r.get::<_, u8>(1)?)),
+        )
+        .unwrap()
+    };
+    assert_eq!(put(None, 1, Some(1)), (String::new(), 1));
+    assert_eq!(put(Some("fern"), 2, None), ("fern".into(), 1));
+    assert_eq!(put(None, 3, Some(0)), ("fern".into(), 0));
+    assert_eq!(put(Some(""), 4, None), (String::new(), 0));
+}

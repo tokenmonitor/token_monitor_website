@@ -13,8 +13,8 @@ GROUP BY provider,model ON CONFLICT(week,provider,model) DO UPDATE SET tokens=ex
 pub const INGEST: &str = include_str!("ingest.sql");
 pub const WEEKLY: &str = include_str!("weekly.sql");
 pub const STANDINGS: &str = include_str!("standings.sql");
-pub const PROFILE: &str = "INSERT INTO profiles(installation,nickname,changed_ms,show_mix) VALUES (?1,?2,?3,coalesce(?4,0))
-ON CONFLICT(installation) DO UPDATE SET nickname=excluded.nickname,changed_ms=excluded.changed_ms,show_mix=coalesce(?4,show_mix)
+pub const PROFILE: &str = "INSERT INTO profiles(installation,nickname,changed_ms,show_mix) VALUES (?1,coalesce(?2,''),?3,coalesce(?4,0))
+ON CONFLICT(installation) DO UPDATE SET nickname=coalesce(?2,nickname),changed_ms=excluded.changed_ms,show_mix=coalesce(?4,show_mix)
 WHERE excluded.changed_ms > profiles.changed_ms";
 pub const PROFILE_DOMAIN: &[u8] = b"tokenmon.xyz/v1/profile\0";
 
@@ -138,7 +138,9 @@ pub struct Standing {
 #[serde(deny_unknown_fields)]
 struct Profile {
     changed_ms: i64,
-    nickname: String,
+    /// Absent leaves the stored name as it is; the empty string removes it.
+    #[serde(default)]
+    nickname: Option<String>,
     /// Absent leaves the stored choice as it is.
     #[serde(default)]
     show_mix: Option<bool>,
@@ -176,7 +178,8 @@ pub enum Job {
     },
     Profile {
         installation: String,
-        nickname: String,
+        #[serde(default)]
+        nickname: Option<String>,
         changed_ms: i64,
         #[serde(default)]
         show_mix: Option<bool>,
@@ -208,10 +211,12 @@ pub fn verify_profile(body: &[u8], public: &str, signature: &str, now_ms: i64) -
         show_mix,
     } = serde_json::from_slice(body).ok()?;
     if changed_ms.abs_diff(now_ms) > 300_000
-        || nickname.len() > 24
-        || !nickname
-            .bytes()
-            .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'-' | b'_'))
+        || nickname.as_deref().is_some_and(|name| {
+            name.len() > 24
+                || !name
+                    .bytes()
+                    .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'-' | b'_'))
+        })
     {
         return None;
     }

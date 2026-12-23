@@ -181,7 +181,9 @@ async fn consume(batch: MessageBatch<Job>, env: Env, _: Context) -> Result<()> {
                 show_mix,
             } => db.prepare(PROFILE).bind(&[
                 installation.as_str().into(),
-                nickname.as_str().into(),
+                nickname
+                    .as_deref()
+                    .map_or(worker::wasm_bindgen::JsValue::NULL, Into::into),
                 changed_ms.to_string().into(),
                 show_mix.map_or(worker::wasm_bindgen::JsValue::NULL, |show| {
                     u8::from(show).into()
