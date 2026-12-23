@@ -535,12 +535,14 @@ get("all-models").onclick = () => { show("models"); address(); scrollTo({top:0})
 // request carries nothing and consent happens in the app.
 get("join").onclick = () => {
   get("join-reply").textContent = "";
+  get("join-steps").hidden = true;
   get("join-dialog").showModal();
 };
 get("join-close").onclick = () => get("join-dialog").close();
 get("join-open").onclick = async () => {
   const button = get("join-open"), reply = get("join-reply");
   button.disabled = true;
+  get("join-steps").hidden = true;
   reply.textContent = "If prompted, allow this site to connect to the app on this device.";
   try {
     const response = await fetch("http://127.0.0.1:47292/join", {
@@ -549,7 +551,8 @@ get("join-open").onclick = async () => {
     if (response.status!==202) throw Error();
     reply.textContent = "Continue in TokenMon.";
   } catch {
-    reply.textContent = "Couldn’t reach TokenMon. Open the latest version and try again.";
+    reply.textContent = "Couldn’t reach TokenMon. Join from the app instead:";
+    get("join-steps").hidden = false;
   } finally {
     button.disabled = false;
   }
