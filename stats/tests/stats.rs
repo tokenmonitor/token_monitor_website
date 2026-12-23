@@ -307,3 +307,42 @@ fn daily_totals() {
         ]
     );
 }
+
+fn migrated() -> Connection {
+    let db = Connection::open_in_memory().unwrap();
+    for sql in [
+        include_str!("../migrations/0001_usage.sql"),
+        include_str!("../migrations/0002_profiles.sql"),
+    ] {
+        db.execute_batch(sql).unwrap();
+    }
+    db
+}
+
+/// Model totals sum every installation over exactly the requested dates.
+#[test]
+fn model_totals_follow_the_window() {
+    let db = migrated();
+    db.execute_batch("INSERT INTO usage VALUES ('a','2026-12-13','claude','opus',5),('b','2026-12-14','claude','opus',7),('a','2026-12-14','cursor','composer',20),('a','2026-12-10','claude','opus',100)").unwrap();
+    let rows: Vec<(String, String, String)> = db
+        .prepare(MODEL_TOTALS)
+        .unwrap()
+        .query_map(["2026-12-13", "2026-12-14"], |r| {
+            Ok((r.get(0)?, r.get(1)?, r.get(2)?))
+        })
+        .unwrap()
+        .map(Result::unwrap)
+        .collect();
+    assert_eq!(
+        rows,
+        [
+            ("cursor".into(), "composer".into(), "20".into()),
+            ("claude".into(), "opus".into(), "12".into())
+        ]
+    );
+    db.execute(WEEKLY, ["2026-12-14"]).unwrap();
+    let (week, tokens): (String, String) = db
+        .query_row(WEEKLY_TOTALS, [], |r| Ok((r.get(0)?, r.get(3)?)))
+        .unwrap();
+    assert_eq!((week.as_str(), tokens.as_str()), ("2026-12-07", "105"));
+}

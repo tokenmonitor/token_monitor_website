@@ -1,6 +1,7 @@
 use super::{
-    DAILY_TOTALS, DailyTotal, Entry, INGEST, Job, LIMIT, MODELS, PROFILE, STANDINGS, Standing,
-    WEEKLY, page, period_range, verify, verify_profile,
+    DAILY_TOTALS, DailyTotal, Entry, INGEST, Job, LIMIT, MODEL_TOTALS, MODELS, ModelTotal, PROFILE,
+    STANDINGS, Standing, WEEKLY, WEEKLY_TOTALS, WeeklyTotal, page, period_range, verify,
+    verify_profile,
 };
 use worker::*;
 
@@ -11,8 +12,24 @@ async fn fetch(mut req: Request, env: Env, _: Context) -> Result<Response> {
     if !env.rate_limiter("IP_LIMIT")?.limit(ip).await?.success {
         return Response::error("Slow down", 429);
     }
-    let daily = path == "/api/v1/stats/daily";
-    if req.method() == Method::Get && (daily || path == "/api/v1/stats") {
+    if req.method() == Method::Get && path == "/api/v1/stats/weekly" {
+        let rows = env
+            .d1("DB")?
+            .prepare(WEEKLY_TOTALS)
+            .all()
+            .await?
+            .results::<WeeklyTotal>()?;
+        let mut response = Response::from_json(&rows)?;
+        response
+            .headers_mut()
+            .set("Cache-Control", "public, max-age=300")?;
+        return Ok(response);
+    }
+    let windowed = matches!(
+        path.as_str(),
+        "/api/v1/stats" | "/api/v1/stats/daily" | "/api/v1/stats/models"
+    );
+    if req.method() == Method::Get && windowed {
         let query = req.url()?;
         let param = |name: &str| {
             query
@@ -38,26 +55,33 @@ async fn fetch(mut req: Request, env: Env, _: Context) -> Result<Response> {
         };
         let (from, to) = (from.to_string(), to.to_string());
         let db = env.d1("DB")?;
-        let mut response = if daily {
-            let rows = db
-                .prepare(DAILY_TOTALS)
-                .bind(&[from.as_str().into(), to.as_str().into()])?
-                .all()
-                .await?
-                .results::<DailyTotal>()?;
-            Response::from_json(&rows)?
-        } else {
-            let rows = db
-                .prepare(STANDINGS)
-                .bind(&[
-                    id.to_ascii_lowercase().into(),
-                    from.as_str().into(),
-                    to.as_str().into(),
-                ])?
-                .all()
-                .await?
-                .results::<Standing>()?;
-            Response::from_json(&rows)?
+        let dates = [from.as_str().into(), to.as_str().into()];
+        let mut response = match path.as_str() {
+            "/api/v1/stats/daily" => Response::from_json(
+                &db.prepare(DAILY_TOTALS)
+                    .bind(&dates)?
+                    .all()
+                    .await?
+                    .results::<DailyTotal>()?,
+            )?,
+            "/api/v1/stats/models" => Response::from_json(
+                &db.prepare(MODEL_TOTALS)
+                    .bind(&dates)?
+                    .all()
+                    .await?
+                    .results::<ModelTotal>()?,
+            )?,
+            _ => Response::from_json(
+                &db.prepare(STANDINGS)
+                    .bind(&[
+                        id.to_ascii_lowercase().into(),
+                        from.as_str().into(),
+                        to.as_str().into(),
+                    ])?
+                    .all()
+                    .await?
+                    .results::<Standing>()?,
+            )?,
         };
         let headers = response.headers_mut();
         headers.set("X-TokenMon-Period", &period)?;
