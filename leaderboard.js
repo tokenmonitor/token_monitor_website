@@ -256,8 +256,9 @@ async function load() {
       daily(from || local[0], to || local[1], ticket);
       community(ticket);
       badge("");
-      notice(!data.length ? "No reports in this period yet." :
-        me && !mine(metric) ? "No reports for your ID in this period. Showing public standings." : "");
+      if (!data.length) notice("No reports in this period yet.", action("Join", () => get("join").click()));
+      else if (me && !mine(metric)) notice("No reports for your ID in this period. Showing public standings.", action("Refresh", load));
+      else notice("");
     } catch {
       if (ticket!==loads) return;
       if (personal || selection.period!==Range.DEFAULT) {
@@ -267,8 +268,7 @@ async function load() {
         get("range").hidden = false;
         models(null, null, null);
         badge("Offline");
-        notice("Live standings are unavailable. Check back later.");
-        get("notice").append(" ",Object.assign(node("a","Explore sample data"),{href:"/leaderboard?preview"}));
+        notice("Live standings are unavailable. Check back later.", Object.assign(node("a","Explore sample data"),{href:"/leaderboard?preview"}));
         return;
       }
       sample = true;
@@ -285,7 +285,7 @@ async function load() {
     me = data[6].id;
     models(...sampleModels(data));
     badge("Preview");
-    notice("Sample data only. Nothing is published.");
+    notice("Sample data only. Nothing is published.", Object.assign(node("a","Back to live data"),{href:"/leaderboard"}));
   }
   render();
 }
@@ -294,9 +294,16 @@ function badge(text) {
   get("badge").textContent = text;
   get("badge").hidden = !text;
 }
-function notice(text) {
+function notice(text, next) {
   get("notice").textContent = text;
+  if (next) get("notice").append(" ", next);
   get("notice").hidden = !text;
+}
+function action(title, run) {
+  const button = node("button",title,"btn btn--ghost btn--small");
+  button.type = "button";
+  button.onclick = run;
+  return button;
 }
 
 // A list from the stats API, or null when it cannot be had.
