@@ -33,6 +33,29 @@ pub struct DailyTotal {
     pub ids: u32,
 }
 
+/// Community tokens per provider and model in `?1..=?2`, largest first.
+pub const MODEL_TOTALS: &str = "SELECT provider,model,CAST(sum(tokens) AS TEXT) AS tokens FROM usage WHERE day>=?1 AND day<=?2 GROUP BY provider,model ORDER BY sum(tokens) DESC,provider,model LIMIT 100";
+
+/// Community model totals of the latest week that has a rollup.
+pub const WEEKLY_TOTALS: &str = "SELECT week,provider,model,CAST(tokens AS TEXT) AS tokens FROM weekly WHERE week=(SELECT max(week) FROM weekly) ORDER BY weekly.tokens DESC,provider,model LIMIT 100";
+
+/// One provider and model of [`MODEL_TOTALS`].
+#[derive(Debug, Deserialize, Serialize, PartialEq)]
+pub struct ModelTotal {
+    pub provider: String,
+    pub model: String,
+    pub tokens: String,
+}
+
+/// One row of [`WEEKLY_TOTALS`]; `week` is its Monday.
+#[derive(Debug, Deserialize, Serialize, PartialEq)]
+pub struct WeeklyTotal {
+    pub week: String,
+    pub provider: String,
+    pub model: String,
+    pub tokens: String,
+}
+
 /// Standings windows the leaderboard offers, by their `?period=` value.
 pub const PERIODS: [&str; 8] = [
     "today",
