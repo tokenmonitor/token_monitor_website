@@ -1,7 +1,7 @@
 use super::{
-    DAILY_TOTALS, DailyTotal, Entry, INGEST, Job, LIMIT, MODEL_TOTALS, MODELS, ModelTotal, PROFILE,
-    STANDINGS, Standing, WEEKLY, WEEKLY_TOTALS, WeeklyTotal, page, period_range, verify,
-    verify_profile,
+    DAILY_TOTALS, DailyTotal, Entry, INGEST, Job, LIMIT, MODEL_MIX, MODEL_TOTALS, MODELS, MixRow,
+    ModelTotal, PROFILE, STANDINGS, Standing, WEEKLY, WEEKLY_TOTALS, WeeklyTotal, page,
+    period_range, verify, verify_profile,
 };
 use worker::*;
 
@@ -27,7 +27,7 @@ async fn fetch(mut req: Request, env: Env, _: Context) -> Result<Response> {
     }
     let windowed = matches!(
         path.as_str(),
-        "/api/v1/stats" | "/api/v1/stats/daily" | "/api/v1/stats/models"
+        "/api/v1/stats" | "/api/v1/stats/daily" | "/api/v1/stats/models" | "/api/v1/stats/mix"
     );
     if req.method() == Method::Get && windowed {
         let query = req.url()?;
@@ -70,6 +70,13 @@ async fn fetch(mut req: Request, env: Env, _: Context) -> Result<Response> {
                     .all()
                     .await?
                     .results::<ModelTotal>()?,
+            )?,
+            "/api/v1/stats/mix" => Response::from_json(
+                &db.prepare(MODEL_MIX)
+                    .bind(&dates)?
+                    .all()
+                    .await?
+                    .results::<MixRow>()?,
             )?,
             _ => Response::from_json(
                 &db.prepare(STANDINGS)
@@ -171,10 +178,14 @@ async fn consume(batch: MessageBatch<Job>, env: Env, _: Context) -> Result<()> {
                 installation,
                 nickname,
                 changed_ms,
+                show_mix,
             } => db.prepare(PROFILE).bind(&[
                 installation.as_str().into(),
                 nickname.as_str().into(),
                 changed_ms.to_string().into(),
+                show_mix.map_or(worker::wasm_bindgen::JsValue::NULL, |show| {
+                    u8::from(show).into()
+                }),
             ])?,
             Job::Rollup { monday } => db.prepare(WEEKLY).bind(&[monday.as_str().into()])?,
         });
