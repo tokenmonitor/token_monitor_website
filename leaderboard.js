@@ -238,7 +238,7 @@ async function load() {
   sample = previewing;
   page = 0;
   if (!sample) {
-    notice("Loading standings…");
+    notice("");
     try {
       const params = Range.params(selection);
       if (me) params.set("me", me);
@@ -253,7 +253,9 @@ async function load() {
       if (ticket!==loads) return;
       if (!Array.isArray(rows)) throw Error();
       data = rows;
-      daily(from || local[0], to || local[1], ticket);
+      // The chart sits above the standings, so both appear together.
+      await daily(from || local[0], to || local[1], ticket);
+      if (ticket!==loads) return;
       community(ticket);
       badge("");
       if (!data.length) notice("No reports in this period yet.", action("Join", () => get("join").click()));
