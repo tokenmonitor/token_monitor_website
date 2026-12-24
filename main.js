@@ -46,6 +46,27 @@
     document.addEventListener("keydown", (e) => { if (e.key === "Escape") dlMenu.open = false; });
   }
 
+  /* ---------- Download buttons: the visitor's OS first and highlighted ---------- */
+  // Markup defaults to macOS; on Windows or Linux that button takes the primary style and goes first.
+  if (window.TokenMonOS) {
+    const os = window.TokenMonOS.detectPlatform(navigator.userAgentData && navigator.userAgentData.platform, navigator.userAgent);
+    const platformOf = (a) => (/[?&]download=(\w+)/.exec(a.getAttribute("href") || "") || [])[1];
+    if (os) {
+      $$(".dlopts, .dlmenu__list").forEach((group) => {
+        const links = $$(":scope > a[href*='download=']", group).map((a) => ({ el: a, platform: platformOf(a) }));
+        if (!links.some((l) => l.platform === os)) return;
+        const anchor = links[links.length - 1].el.nextSibling;
+        window.TokenMonOS.orderForPlatform(links, os).forEach((l) => {
+          group.insertBefore(l.el, anchor);
+          if (l.el.classList.contains("btn")) {
+            l.el.classList.toggle("btn--primary", l.platform === os);
+            l.el.classList.toggle("btn--ghost", l.platform !== os);
+          }
+        });
+      });
+    }
+  }
+
   /* ---------- Marquee ---------- */
   const marqueeRow = $("#marqueeRow");
   const chipList = PROVIDER_CARDS.map(p => [p.name, p.logo, p.color]);
