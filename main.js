@@ -7,30 +7,24 @@
 
   // Provider cards: pool name and windows as each provider's panel shows them (sample values).
   const PROVIDER_CARDS = [
-    { name: "ChatGPT", logo: "chatgpt.svg", color: "var(--chatgpt)", pool: "Mixed",
-      text: "Codex limits vary by plan. This example shows both windows.",
-      windows: [["5-Hour Window", 63], ["Weekly", 31]] },
     { name: "Claude", logo: "claude.svg", color: "var(--claude)", pool: "Mixed",
       text: "Five-hour and weekly limits, plus Claude Code cost estimates.",
       windows: [["5-Hour Window", 18], ["Weekly", 42]] },
-    { name: "Gemini", logo: "gemini.svg", color: "var(--gemini)", pool: "Mixed",
-      text: "Usage by model group from the Antigravity CLI.",
-      windows: [["5-Hour Window", 0], ["Weekly", 12]] },
+    { name: "ChatGPT", logo: "chatgpt.svg", color: "var(--chatgpt)", pool: "Mixed",
+      text: "Codex limits vary by plan. This example shows both windows.",
+      windows: [["5-Hour Window", 63], ["Weekly", 31]] },
     { name: "Grok", logo: "grok.png", color: "var(--grok)", pool: "Weekly",
       text: "With The X Subscription, Grok, Grok Bot and Grok Build draw on one weekly pool.",
       segments: [["Grok", 14, "#1c61d1"], ["Grok Bot", 33, "#668cd1"], ["Grok Build", 19, "#8cc7ff"]] },
     { name: "Grok Bot", logo: "grokbot.svg", color: "var(--grokbot)", pool: "Weekly",
       text: "Weekly bot usage.",
       windows: [["Weekly", 21]] },
-    { name: "Grok Build", logo: "cursor.svg", color: "var(--cursor)", pool: "Monthly",
-      text: "Monthly usage by credit pool.",
-      windows: [["Total", 57], ["Auto + Composer", 41]] },
+    { name: "Gemini", logo: "gemini.svg", color: "var(--gemini)", pool: "Mixed",
+      text: "Usage by model group from the Antigravity CLI.",
+      windows: [["5-Hour Window", 0], ["Weekly", 12]] },
     { name: "OpenCode Go", logo: "opencode.svg", color: "var(--opencode)", pool: "Mixed",
       text: "5-hour, weekly and monthly limits.",
       windows: [["5-Hour", 12], ["Weekly", 38], ["Monthly", 22]] },
-    { name: "OpenRouter", logo: "openrouter.svg", color: "var(--openrouter)", pool: "Credits",
-      text: "Account credits or a per-key cap.",
-      windows: [["$18.00 of $75.00", 24]] },
   ];
 
   /* ---------- Nav ---------- */
@@ -73,7 +67,8 @@
   const chips = chipList
     .map(([n, logo, c]) => `<span class="chip" style="--c:${c}"><img src="assets/logos/${logo}" alt="" draggable="false">${n}</span>`)
     .join("");
-  marqueeRow.innerHTML = chips + chips.replace(/class="chip"/g, 'class="chip" aria-hidden="true"');
+  // The row scrolls by half its width, so each half repeats the list to outrun wide screens.
+  marqueeRow.innerHTML = chips + chips.replace(/class="chip"/g, 'class="chip" aria-hidden="true"').repeat(5);
 
   /* ---------- Provider grid ---------- */
   const meter = (label, pct) => `
@@ -91,7 +86,7 @@
       </div>`;
   };
   $("#providerGrid").innerHTML = PROVIDER_CARDS.map((p, i) => `
-    <article class="prov" data-reveal style="--c:${p.color};--d:${(i % 4) * 70}ms">
+    <article class="prov" data-reveal style="--c:${p.color};--d:${(i % 3) * 70}ms">
       <div class="prov__head">
         <span class="prov__logo"><img src="assets/logos/${p.logo}" alt="" draggable="false"></span>
         <div class="prov__id"><h3>${p.name}</h3><small>${p.pool}</small></div>
