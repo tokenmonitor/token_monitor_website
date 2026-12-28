@@ -33,6 +33,14 @@
     return out;
   }
 
+  // Community figures for a filled series: all tokens, the largest daily
+  // total and the number of dates with usage.
+  function totals(series) {
+    return series.reduce(function (t, r) {
+      return { tokens: t.tokens + r.tokens, peak: Math.max(t.peak, r.tokens), days: t.days + (r.tokens > 0 ? 1 : 0) };
+    }, { tokens: 0, peak: 0, days: 0 });
+  }
+
   // SVG path through [x, y] points with monotone cubic interpolation
   // (Fritsch-Carlson, as d3.curveMonotoneX): smooth, and never overshoots,
   // so a curve over non-negative data never dips below zero.
@@ -73,5 +81,5 @@
     return 10 * p;
   }
 
-  return { fill: fill, monotonePath: monotonePath, niceMax: niceMax };
+  return { fill: fill, totals: totals, monotonePath: monotonePath, niceMax: niceMax };
 });

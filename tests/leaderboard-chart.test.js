@@ -24,6 +24,12 @@ test("fill crosses month and leap-day boundaries", () => {
   assert.deepEqual(days, ["2028-02-27", "2028-02-28", "2028-02-29", "2028-03-01"]);
 });
 
+test("totals cover every reporter, not one ID", () => {
+  const days = c.fill([{ day: "2026-10-01", tokens: "30", ids: 3 }, { day: "2026-10-03", tokens: "12", ids: 2 }], "2026-10-01", "2026-10-04");
+  assert.deepEqual(c.totals(days), { tokens: 42, peak: 30, days: 2 });
+  assert.deepEqual(c.totals([]), { tokens: 0, peak: 0, days: 0 });
+});
+
 test("monotone path is smooth and never overshoots the data", () => {
   assert.equal(c.monotonePath([]), "");
   assert.equal(c.monotonePath([[0, 5]]), "M0,5");
