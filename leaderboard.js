@@ -80,9 +80,11 @@ function render() {
   get("avatar").replaceChildren(...(self ? [avatar(me)] : []));
   get("key").textContent = self ? (sample ? "Demo ID " : "")+me : "";
 
+  // Without a personal ID the cards describe everyone who reported.
+  const everyone = Chart.totals(series);
   get("metrics").replaceChildren();
   for (const [key,title] of Object.entries(metrics)) {
-    const row = mine(key) || data.find(r=>r.metric===key);
+    const row = mine(key) || {metric:key, value:everyone[key]};
     const btn = node("button",title,"metric");
     btn.type = "button";
     btn.setAttribute("aria-pressed",String(metric===key));
@@ -90,7 +92,7 @@ function render() {
     const fill = node("i");
     fill.style.width = (self ? percent(row) ?? 0 : 100)+"%";
     bar.append(fill);
-    btn.append(node("strong",compact(row)));
+    btn.append(node("strong",self || series.length ? compact(row) : "—"));
     if (self) btn.append(node("small","#"+row.place+" of "+row.participants+" · "+(row.participants>1 ? ordinal(percent(row))+" percentile" : "No peers yet")));
     btn.append(bar);
     btn.onclick = () => {
@@ -437,7 +439,9 @@ async function daily(from, to, ticket) {
     if (!Array.isArray(rows)) throw Error();
     trend(rows, from, to);
   } catch {
-    if (ticket===loads) get("trend").hidden = true;
+    if (ticket!==loads) return;
+    series = [];
+    get("trend").hidden = true;
   }
 }
 
@@ -455,7 +459,7 @@ function sampleDays(from, to) {
 
 function trend(rows, from, to) {
   series = Chart.fill(rows, from, to, selection.period==="all");
-  const total = series.reduce((sum, r) => sum + r.tokens, 0);
+  const total = Chart.totals(series).tokens;
   get("trend").hidden = false;
   get("trend-total").textContent = format.format(total);
   get("trend-total").title = total.toLocaleString("en")+" tokens";
