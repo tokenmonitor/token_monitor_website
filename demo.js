@@ -261,7 +261,7 @@
     ${seg(shares.map((s) => [s.name, s.pct, s.color]), pool.used)}
     ${shares.map((s) => `<div class="tm-group">
       <div class="tm-group__head tm-body">${dot(s.color)}<b>${s.name}</b><span class="tm-spacer"></span><span class="tm-digit">${s.pct}%</span></div>
-      <div class="tm-group__items">${s.items.map(([n, v, c]) => `<span class="tm-cat tm-caption">${dot(c)}${n ? `${n} ${v}` : v}</span>`).join("")}</div>
+      <div class="tm-group__items">${s.items.map(([n, v, c]) => `<span class="tm-cat tm-reset">${dot(c)}${n ? `${n} ${v}` : v}</span>`).join("")}</div>
     </div>`).join("")}`);
   const statGrid = (stats, note = "") => `<div class="tm-card tm-stats">
     ${stats.map(([l, v]) => `<div class="tm-stat">${section(l)}<b class="tm-digit">${v}</b></div>`).join("")}
