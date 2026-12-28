@@ -1,7 +1,7 @@
 // Live preview of the TokenMon menu bar dropdown.
 //
-// Each panel follows the layout of its view in the app (ProviderSwitcherView,
-// PanelCard, SlimUsageTrack, DailyBudgetBarsView, MetricStatGrid, OverviewPanelView).
+// Each panel follows the layout of its view in the app (switcher, cards, usage
+// tracks, daily budget bars, stat grid, All tab).
 // Usage figures are sample values; dates are computed from today.
 (() => {
   "use strict";
@@ -13,26 +13,27 @@
   /* ---------- Colours (ProviderAccent at 0.85, as ProviderColors uses) ---------- */
   const C = {
     grok: "rgb(28 97 209 / 0.85)",
-    cursor: "rgb(46 135 97 / 0.85)",
     opencode: "rgb(255 140 0 / 0.85)",
     claude: "rgb(217 120 87 / 0.85)",
     chatgpt: "rgb(41 133 117 / 0.85)",
     openrouter: "rgb(115 92 230 / 0.85)",
     grokbot: "rgb(97 107 128 / 0.85)",
+    grokbuild: "rgb(140 199 255 / 0.85)",
     gemini: "rgb(66 133 245 / 0.85)",
   };
+  // The shared pool's three parts (All tab bar and combined Grok tab).
+  const POOL = { grok: "rgb(28 97 209)", bot: "rgb(102 140 209)", build: "rgb(140 199 255)" };
   // Grok product palette (ProductColor).
   const P = {
     chat: "rgb(28 97 209)",
-    build: "rgb(140 199 255)",
-    api: "rgb(56 82 122)",
     imagine: "rgb(191 230 255)",
   };
 
   const LOGO = {
     gemini: "assets/logos/gemini.svg",
     grok: "assets/logos/grok.svg",
-    cursor: "assets/logos/cursor.svg",
+    grokchat: "assets/logos/grok.svg",
+    grokbuild: "assets/logos/cursor.svg",
     opencode: "assets/logos/opencode.svg",
     claude: "assets/logos/claude.svg",
     chatgpt: "assets/logos/chatgpt.svg",
@@ -206,97 +207,164 @@
     </div>`;
   };
 
-  /* ---------- Sample snapshots (relative to today; several over pace so Forecast pours) ---------- */
-  const M = 100 / 30;
-
-  // Same shape as tokenmon-ui forecast_pours_overspend_into_the_last_day_first:
-  // three days in, ~17% over pace → last day full (14%), previous partial, earlier clear (0%).
-  const claudeReset = at(addDays(today, 4), 1);
-  const claudeFirst = addDays(today, -2);
-  const claude = { five: 30, week: 60, values: [21, 19, 20], first: claudeFirst };
-
-  const grokReset = at(addDays(today, 3), 16);
-  const grokFirst = addDays(today, -3);
-  const grok = { used: 71, products: [["Chat", 38, P.chat], ["Build", 21, P.build], ["API", 8, P.api], ["Imagine", 4, P.imagine]], values: [17, 22, 14, 18], first: grokFirst };
-
-  const cursorStart = addDays(today, -18);
-  const cursorReset = at(addDays(today, 12), 9);
-  const cursorPage = Math.floor(Math.round((today - cursorStart) / DAY) / 7);
-  const cursorFirst = addDays(cursorStart, cursorPage * 7);
-  const cursorElapsed = dayIndex(cursorFirst, today) + 1;
-  const cursorWeek = [3.1, 4.6, 2.2, 3.8, 5.1, 1.4, 2.9];
-  const cursorCycleEnd = addDays(cursorStart, 29);
-  const cursorPageEnd = addDays(cursorFirst, 6);
-  const cursorLater = Math.max(0, dayIndex(cursorPageEnd, cursorCycleEnd));
-  const cursor = {
-    pools: [["Total", 57], ["Auto + Composer", 41], ["API (Other Models)", 16]],
-    values: cursorWeek.slice(0, cursorElapsed),
-    first: cursorFirst,
-    laterDays: cursorLater,
+  /* ---------- Sample snapshots (made-up figures, relative to today) ---------- */
+  // One account on The X Subscription: Grok, Grok Bot and Grok Build draw on
+  // one weekly pool, so every Grok tab shows the same total and daily bars.
+  const pool = {
+    used: 66,
+    values: [19, 21, 14, 12],
+    first: addDays(today, -3),
+    reset: at(addDays(today, 3), 16),
   };
+  const shares = [
+    { name: "Grok", pct: 14, color: POOL.grok, items: [["Chat", "10%", P.chat], ["Imagine", "4%", P.imagine]] },
+    { name: "Grok Bot", pct: 33, color: POOL.bot, items: [["You", "17%", "rgb(77 89 115)"], ["Routines", "11%", "rgb(102 143 209)"], ["Bot to Bot", "5%", "rgb(107 173 179)"]] },
+    { name: "Grok Build", pct: 19, color: POOL.build, items: [["", "9.4M tokens", POOL.build], ["", "$7.20 this month", POOL.build]] },
+  ];
+  const grokStats = [["Monthly spend", "$38.60"], ["Total tokens", "52M"], ["Input tokens", "1.8M"], ["Output tokens", "610K"]];
+  const buildStats = [["Monthly spend", "$7.20"], ["Total tokens", "9.4M"], ["Input tokens", "313K"], ["Output tokens", "104K"]];
 
-  // On pace: Forecast future labels stay at 0% (nothing eaten into the days ahead).
-  const grokbotReset = at(addDays(today, 6), 12, 25);
-  const grokbotFirst = addDays(today, -1);
-  // Source split matches the app Usage Breakdown (most used first), including Bot to Bot.
-  const grokbot = {
-    used: 21,
-    values: [11, 10],
-    first: grokbotFirst,
-    breakdown: [
-      ["Routines", 8, "rgb(102 143 209)"],
-      ["You", 7, "rgb(77 89 115)"],
-      ["Bot to Bot", 4, "rgb(107 173 179)"],
-      ["Group chats", 2, "rgb(153 133 199)"],
-    ],
+  const claudeReset = at(addDays(today, 4), 1);
+  const claude = {
+    five: 30, week: 60, values: [21, 19, 20], first: addDays(today, -2),
+    stats: [["Tokens this month", "148M"], ["Spend this month", "$96.40"], ["Total tokens", "2.0B"], ["Total spend", "$1,234.00"]],
+    models: [["Opus 5.6", 61.2], ["Sonnet 5.6", 29.1], ["Haiku 5.5", 6.1]],
+    split: [["Opus", 38, "rgb(217 120 87)"], ["Sonnet", 18, "rgb(234 181 163)"], ["Haiku", 4, "rgb(141 78 57)"]],
   };
 
   const chatgpt = { week: 55, values: [18, 22, 15], first: addDays(today, -2), reset: at(addDays(today, 5), 6, 25) };
 
-  const gemini = {
-    name: "Gemini Models", five: 0, week: 60, first: addDays(today, -2),
-    values: [21, 19, 20], reset: at(addDays(today, 4), 10),
+  const gemini = [
+    { id: "gemini", name: "Gemini Models", five: 0, week: 22, values: [9, 8, 5], first: addDays(today, -2), reset: at(addDays(today, 4), 10), models: "Gemini 4 Argon, Gemini 4 Carbon" },
+    { id: "gemini-shared", name: "Claude and GPT models", five: 10, week: 61, values: [24, 21, 16], first: addDays(today, -2), reset: at(addDays(today, 4), 10), models: "Claude Opus 5.6, Claude Sonnet 5.6" },
+  ];
+
+  // Tokens by hour, 6am to 10pm: [Grok, Claude].
+  const HOURS = [[0, 0], [0, 0], [1, 0], [5, 2], [7, 4], [3, 3], [2, 6], [6, 5], [9, 3], [4, 7], [2, 4], [1, 2], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0]];
+
+  /* ---------- Panel parts ---------- */
+  const poolCard = (color, label) => card(`
+    ${sectionRow("Usage Pool Weekly", label ? "" : `${pool.used}% Used`)}
+    ${label ? `<div class="tm-track__row"><span class="tm-digit">${label}</span><span class="tm-digit">${pool.used}% Used</span></div>` : ""}
+    ${bar(pool.used, color)}
+    <div class="tm-reset">${resetCaption(pool.reset)}</div>`);
+  const poolBudget = (id, accent) => budgetCard({ id, first: pool.first, values: pool.values, used: pool.used, accent });
+  const dot = (color) => `<i style="--c:${color}"></i>`;
+  const seg = (parts, total) => `<div class="tm-seg">${parts.map(([, v, c]) => `<i style="--c:${c}" data-w="${v * 100 / total}"></i>`).join("")}${parts.reduce((a, [, v]) => a + v, 0) < total ? `<i class="is-rest"></i>` : ""}</div>`;
+  const chips = (parts, mark = "") => `<div class="tm-cats tm-cats--spread">${parts.map(([n, v, c]) => `<span class="tm-cat tm-body">${dot(c)}<b>${n}</b><span class="tm-digit">${mark}${v}%</span></span>`).join("")}</div>`;
+  const breakdown = (parts) => card(`
+    ${section("Usage Breakdown")}
+    ${seg(parts, parts.reduce((a, [, v]) => a + v, 0))}
+    ${chips(parts)}`);
+  const groupedBreakdown = () => card(`
+    ${section("Usage Breakdown")}
+    ${seg(shares.map((s) => [s.name, s.pct, s.color]), pool.used)}
+    ${shares.map((s) => `<div class="tm-group">
+      <div class="tm-group__head tm-body">${dot(s.color)}<b>${s.name}</b><span class="tm-spacer"></span><span class="tm-digit">${s.pct}%</span></div>
+      <div class="tm-group__items">${s.items.map(([n, v, c]) => `<span class="tm-cat tm-caption">${dot(c)}${n ? `${n} ${v}` : v}</span>`).join("")}</div>
+    </div>`).join("")}`);
+  const statGrid = (stats, note = "") => `<div class="tm-card tm-stats">
+    ${stats.map(([l, v]) => `<div class="tm-stat">${section(l)}<b class="tm-digit">${v}</b></div>`).join("")}
+    ${note ? `<div class="tm-stats__note tm-reset">${note}</div>` : ""}
+  </div>`;
+  const inLabel = (d) => {
+    const minutes = Math.max(0, Math.round((d - new Date()) / 60000));
+    const days = Math.floor(minutes / 1440);
+    return days ? `in ${days}d ${Math.floor(minutes / 60) % 24}h` : `in ${Math.floor(minutes / 60)}h ${minutes % 60}m`;
   };
+  const overviewCard = (provider, title, window, pct, body, signsOut = true) => card(`
+    <div class="tm-hrow">
+      <span class="tm-hlabel">${img(LOGO[provider])}<span class="tm-title">${title}</span></span>
+      <span class="tm-section">— ${window}</span>
+      <span class="tm-spacer"></span>
+      ${pct === null ? "" : `<span class="tm-digit">${pct}% Used</span>`}
+    </div>
+    ${body}
+    ${signsOut ? signOut() : ""}`);
+  const usageToday = () => {
+    const max = Math.max(...HOURS.map(([a, b]) => a + b));
+    const axis = { 0: "6", 3: "9", 6: "12", 9: "3", 12: "6", 16: "10" };
+    return card(`
+      ${section("Usage Today")}
+      <div class="tm-hours">${HOURS.map(([g, c], i) => `<div class="tm-hours__col">
+        <div class="tm-hours__stem">${g + c ? `<div style="height:${((g + c) * 100 / max).toFixed(1)}%"><i style="--c:${C.grok};flex:${g}"></i><i style="--c:${C.claude};flex:${c}"></i></div>` : "<span></span>"}</div>
+        <small>${axis[i] ?? ""}</small>
+      </div>`).join("")}</div>
+      <div class="tm-cats"><span class="tm-cat tm-caption">${dot(C.grok)}Grok</span><span class="tm-cat tm-caption">${dot(C.claude)}Claude</span></div>`);
+  };
+  const topProviders = () => card(`
+    ${sectionRow("Top Providers This Month", "by spend")}
+    ${[["claude", "Claude", "~$96.40", 100, C.claude], ["grok", "Grok", "$38.60", 40, C.grok]].map(([id, name, usd, w, c]) => `<div class="tm-track">
+      <div class="tm-track__row"><span class="tm-hlabel">${img(LOGO[id])}<span class="tm-digit">${name}</span></span><span class="tm-digit">${usd}</span></div>
+      ${bar(w, c)}
+    </div>`).join("")}`);
+  const nextResets = () => card(`
+    ${section("Next Resets")}
+    ${[["claude", "Claude", "5-Hour Window", nextHour(3)], ["grok", "Grok", "Weekly", pool.reset], ["claude", "Claude", "Weekly", claudeReset], ["chatgpt", "ChatGPT", "Weekly", chatgpt.reset]]
+      .sort((a, b) => a[3] - b[3])
+      .map(([id, name, win, when]) => `<div class="tm-hrow"><span class="tm-hlabel">${img(LOGO[id])}<span class="tm-digit">${name}</span></span><span class="tm-caption">${win}</span><span class="tm-spacer"></span><span class="tm-digit">${inLabel(when)}</span></div>`).join("")}`);
 
   /* ---------- Panels ---------- */
   const PANELS = {
+    all: () => `
+      ${header("tokenmon", "TokenMon", "v1.17.0")}
+      ${overviewCard("grok", "Grok", "Weekly", pool.used, `
+        ${seg(shares.map((s) => [s.name, s.pct, s.color]), 100)}
+        ${chips(shares.map((s) => [s.name, s.pct, s.color]))}
+        <div class="tm-reset">${resetCaption(pool.reset)}</div>`)}
+      ${overviewCard("claude", "Claude", "Weekly", claude.week, `
+        ${seg(claude.split, 100)}
+        ${chips(claude.split, "~")}
+        <div class="tm-reset">${resetCaption(claudeReset)}</div>`)}
+      ${overviewCard("chatgpt", "ChatGPT", "Codex", chatgpt.week, `
+        ${bar(chatgpt.week, C.chatgpt)}
+        <div class="tm-reset">${resetCaption(chatgpt.reset)}</div>`)}
+      ${overviewCard("gemini", "Gemini", "Weekly", null, gemini.map((g) => `${track(g.name, g.week, C.gemini, resetCaption(g.reset))}`).join(""), false)}
+      ${usageToday()}
+      ${topProviders()}
+      ${nextResets()}`,
+
     grok: () => `
-      ${header("grok", "SuperGrok")}
-      ${card(`
-        ${sectionRow("Usage Pool Weekly", `${grok.used}% Used`)}
-        ${bar(grok.used, C.grok)}
-        <div class="tm-reset">${resetCaption(grokReset)}</div>`)}
-      ${card(`
-        ${section("Usage Breakdown")}
-        <div class="tm-seg">${grok.products.map(([, v, c]) => `<i style="--c:${c}" data-w="${v * 100 / grok.used}"></i>`).join("")}</div>
-        <div class="tm-cats">${grok.products.map(([n, v, c]) => `<span class="tm-cat tm-body"><i style="--c:${c}"></i><b>${n}</b><span class="tm-digit">${v}%</span></span>`).join("")}</div>`)}
-      ${budgetCard({ id: "grok", first: grok.first, values: grok.values, used: grok.used, accent: C.grok })}
+      ${header("grok", "Grok")}
+      ${poolCard(C.grok)}
+      ${groupedBreakdown()}
+      ${poolBudget("grok", C.grok)}
+      ${statGrid(grokStats)}
+      ${signOut()}`,
+
+    grokchat: () => `
+      ${header("grokchat", "Grok Chat")}
+      ${poolCard(C.grok)}
+      ${breakdown([["Chat", 10, P.chat], ["Imagine", 4, P.imagine]])}
+      ${poolBudget("grokchat", C.grok)}
       ${signOut()}`,
 
     grokbot: () => `
-      ${header("grokbot", "Grokbot")}
-      ${card(`${sectionRow("Usage Pool Weekly", `${grokbot.used}% Used`)}
-        <div class="tm-caption">via Cursor</div>
-        ${track("Weekly", grokbot.used, C.grokbot, resetCaption(grokbotReset), false)}`)}
-      ${card(`
-        ${section("Usage Breakdown")}
-        <div class="tm-seg">${grokbot.breakdown.map(([, v, c]) => `<i style="--c:${c}" data-w="${v * 100 / grokbot.used}"></i>`).join("")}<i class="is-rest"></i></div>
-        <div class="tm-cats">${grokbot.breakdown.map(([n, v, c]) => `<span class="tm-cat tm-body"><i style="--c:${c}"></i><b>${n}</b><span class="tm-digit">${v}%</span></span>`).join("")}</div>`)}
-      ${budgetCard({ id: "grokbot", first: grokbot.first, values: grokbot.values, used: grokbot.used, accent: C.grokbot })}
+      ${header("grokbot", "Grok Bot")}
+      ${poolCard(C.grokbot)}
+      ${breakdown(shares[1].items.map(([n, v, c]) => [n, parseInt(v, 10), c]))}
+      ${poolBudget("grokbot", C.grokbot)}
       ${signOut()}`,
 
-    cursor: () => `
-      ${header("cursor", "Cursor", "Cursor Pro")}
-      ${card(`${section("Usage Pool Monthly")}${cursor.pools.map(([l, v]) => track(l, v, C.cursor, resetCaption(cursorReset))).join("")}`)}
-      ${budgetCard({ id: "cursor", first: cursor.first, values: cursor.values, used: 57, daily: M, accent: C.cursor, laterDays: cursor.laterDays })}
+    grokbuild: () => `
+      ${header("grokbuild", "Grok Build")}
+      ${poolCard(C.grokbuild, "Total")}
+      ${poolBudget("grokbuild", C.grokbuild)}
+      ${statGrid(buildStats)}
       ${signOut()}`,
 
     claude: () => `
       ${header("claude", "Claude")}
       ${card(`${section("Usage Pool Mixed")}
-        ${track("5-Hour Window", claude.five, C.claude, resetCaption(nextHour(2)))}
+        ${track("5-Hour Window", claude.five, C.claude, resetCaption(nextHour(3)))}
         ${track("Weekly", claude.week, C.claude, resetCaption(claudeReset))}`)}
       ${budgetCard({ id: "claude", first: claude.first, values: claude.values, used: claude.week, accent: C.claude })}
+      ${statGrid(claude.stats, "This PC")}
+      ${card(`${sectionRow("Models This Month", "")}
+        ${claude.models.map(([name, usd]) => `<div class="tm-track">
+          <div class="tm-track__row"><span class="tm-hlabel">${img(LOGO.claude)}<span class="tm-digit">${name}</span></span><span class="tm-digit">$${usd.toFixed(2)}</span></div>
+          ${bar(usd * 100 / claude.models[0][1], C.claude)}
+        </div>`).join("")}`)}
       ${signOut(2)}`,
 
     chatgpt: () => `
@@ -308,35 +376,36 @@
 
     gemini: () => `
       ${header("gemini", "Gemini")}
-      ${card(`${section(gemini.name)}
-        ${track("5-Hour Window", gemini.five, C.gemini, resetCaption(nextHour(3)))}
-        ${track("Weekly", gemini.week, C.gemini, resetCaption(gemini.reset))}`)}
-      ${budgetCard({ id: "gemini", first: gemini.first, values: gemini.values, used: gemini.week, accent: C.gemini })}`,
+      ${gemini.map((g) => `${card(`${section(g.name)}
+        ${track("5-Hour Window", g.five, C.gemini, resetCaption(nextHour(3)))}
+        ${track("Weekly", g.week, C.gemini, resetCaption(g.reset))}
+        <div class="tm-caption">Models in this group: ${g.models}</div>`)}
+      ${budgetCard({ id: g.id, first: g.first, values: g.values, used: g.week, accent: C.gemini, groupLabel: g.name })}`).join("")}`,
   };
 
-  /* ---------- Switcher: two rows of three (no All / overview) ---------- */
+  /* ---------- Switcher: four to a row, All first ---------- */
   const TABS = [
-    ["grok", "Grok"], ["grokbot", "Grokbot"], ["cursor", "Cursor"],
-    ["claude", "Claude"], ["chatgpt", "ChatGPT"], ["gemini", "Gemini"],
+    ["all", "All"], ["grok", "Grok"], ["grokchat", "Grok Chat"], ["grokbot", "Grok Bot"],
+    ["grokbuild", "Grok Build"], ["claude", "Claude"], ["chatgpt", "ChatGPT"], ["gemini", "Gemini"],
   ];
   const tabsEl = $("#tmTabs");
   const content = $("#tmContent");
   const desk = $("#desk");
   const panel = $("#tmPanel");
   const stage = desk.closest(".stage");
-  const ACCENT = { gemini: C.gemini, grok: "var(--grok)", cursor: "var(--cursor)", claude: "var(--claude)", chatgpt: "var(--chatgpt)", grokbot: "var(--grokbot)" };
+  const ACCENT = { all: "var(--grok)", gemini: C.gemini, grok: "var(--grok)", grokchat: "var(--grok)", grokbot: "var(--grokbot)", grokbuild: POOL.build, claude: "var(--claude)", chatgpt: "var(--chatgpt)" };
 
   const rows = [];
-  for (let i = 0; i < TABS.length; i += 3) rows.push(TABS.slice(i, i + 3));
+  for (let i = 0; i < TABS.length; i += 4) rows.push(TABS.slice(i, i + 4));
   tabsEl.innerHTML = rows.map((row) => `<div class="tm-switcher__row">${row.map(([id, label]) => `
     <button class="tm-tab" type="button" role="tab" aria-selected="false" data-id="${id}">
-      ${img(LOGO[id])}<span>${label}</span>
+      ${id === "all" ? "" : img(LOGO[id])}<span>${label}</span>
     </button>`).join("")}</div>`).join("");
   const tabEls = Array.from(tabsEl.querySelectorAll(".tm-tab"));
 
   /* ---------- Menu bar graphs ---------- */
   const statusEl = $("#statusItem");
-  const STATUS = [["grok", grok.used, C.grok], ["claude", claude.five, C.claude], ["chatgpt", chatgpt.week, C.chatgpt], ["gemini", gemini.five, C.gemini]];
+  const STATUS = [["grok", pool.used, C.grok], ["claude", claude.five, C.claude], ["chatgpt", chatgpt.week, C.chatgpt], ["gemini", gemini[0].five, C.gemini]];
   statusEl.innerHTML = STATUS.map(([id, pct, c]) => `
     <button class="status__seg" type="button" data-id="${id}" aria-label="${TABS.find(([key]) => key === id)[1]} ${pct}% used">
       ${img(LOGO[id])}<span class="status__pct">${pct}%</span><span class="status__bar"><i style="--c:${c}" data-w="${pct}"></i></span>
@@ -400,7 +469,7 @@
 
   /* ---------- Demo cursor walks through the tabs ---------- */
   const cursorEl = $("#fakeCursor");
-  const tour = ["grok", "grokbot", "cursor", "claude", "forecast", "chatgpt", "usage", "gemini"];
+  const tour = ["grok", "grokchat", "grokbot", "grokbuild", "all", "claude", "forecast", "chatgpt", "usage", "gemini"];
   let step = 0;
   let timer = 0;
   let inView = true;
