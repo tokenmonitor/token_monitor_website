@@ -1,7 +1,7 @@
 use super::{
-    DAILY_TOTALS, DailyTotal, Entry, INGEST, Job, LIMIT, MODEL_MIX, MODEL_TOTALS, MODELS, MixRow,
-    ModelTotal, PROFILE, STANDINGS, Standing, WEEKLY, WEEKLY_TOTALS, WeeklyTotal, page,
-    period_range, verify, verify_profile,
+    APPLY_REPORT, DAILY_TOTALS, DailyTotal, Entry, Job, LIMIT, MODEL_MIX, MODEL_TOTALS, MODELS,
+    MixRow, ModelTotal, PROFILE, ROLL_UP, ROLL_UP_WEEK, STANDINGS, Standing, WEEKLY_TOTALS,
+    WeeklyTotal, page, period_range, verify, verify_profile,
 };
 use worker::*;
 
@@ -156,7 +156,7 @@ async fn consume(batch: MessageBatch<Job>, env: Env, _: Context) -> Result<()> {
         .ok_or_else(|| Error::RustError("Invalid clock".into()))?
         .date_naive();
     for message in batch.messages()? {
-        statements.push(match message.body() {
+        match message.body() {
             Job::Usage {
                 installation,
                 day,
@@ -168,32 +168,43 @@ async fn consume(batch: MessageBatch<Job>, env: Env, _: Context) -> Result<()> {
                 if (today - date).num_days() > 28 {
                     closed_weeks.insert(date.week(chrono::Weekday::Mon).first_day().to_string());
                 }
-                db.prepare(INGEST).bind(&[
+                let report = [
                     installation.as_str().into(),
                     day.as_str().into(),
                     serde_json::to_string(rows)?.into(),
-                ])?
+                ];
+                for sql in APPLY_REPORT {
+                    statements.push(db.prepare(sql).bind(&report)?);
+                }
             }
             Job::Profile {
                 installation,
                 nickname,
                 changed_ms,
                 show_mix,
-            } => db.prepare(PROFILE).bind(&[
-                installation.as_str().into(),
-                nickname
-                    .as_deref()
-                    .map_or(worker::wasm_bindgen::JsValue::NULL, Into::into),
-                changed_ms.to_string().into(),
-                show_mix.map_or(worker::wasm_bindgen::JsValue::NULL, |show| {
-                    u8::from(show).into()
-                }),
-            ])?,
-            Job::Rollup { monday } => db.prepare(WEEKLY).bind(&[monday.as_str().into()])?,
-        });
+            } => statements.push(
+                db.prepare(PROFILE).bind(&[
+                    installation.as_str().into(),
+                    nickname
+                        .as_deref()
+                        .map_or(worker::wasm_bindgen::JsValue::NULL, Into::into),
+                    changed_ms.to_string().into(),
+                    show_mix.map_or(worker::wasm_bindgen::JsValue::NULL, |show| {
+                        u8::from(show).into()
+                    }),
+                ])?,
+            ),
+            Job::Rollup { monday } => {
+                for sql in ROLL_UP {
+                    statements.push(db.prepare(sql).bind(&[monday.as_str().into()])?);
+                }
+            }
+        }
     }
     for week in closed_weeks {
-        statements.push(db.prepare(super::HISTORICAL_WEEK).bind(&[week.into()])?);
+        for sql in ROLL_UP_WEEK {
+            statements.push(db.prepare(sql).bind(&[week.as_str().into()])?);
+        }
     }
     if db.batch(statements).await?.iter().any(|r| !r.success()) {
         return Err(Error::RustError("Stats transaction failed".into()));

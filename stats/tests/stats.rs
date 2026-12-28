@@ -58,21 +58,10 @@ fn replay_and_rollup() {
     db.execute_batch(include_str!("../migrations/0001_usage.sql"))
         .unwrap();
     for (key, n) in [("a", 8), ("a", 8), ("a", 12), ("a", 7), ("b", 4)] {
-        let rows = serde_json::json!([{"provider":"cursor","model":"composer","tokens":n}]);
-        db.execute(INGEST, [key, "2026-12-13", &rows.to_string()])
-            .unwrap();
+        report(&db, key, "2026-12-13", &[("cursor", "composer", n)]);
     }
     for n in [2, 4, 4, 1] {
-        db.execute(
-            INGEST,
-            [
-                "a",
-                "2026-12-14",
-                &serde_json::json!([{"provider":"cursor","model":"composer","tokens":n}])
-                    .to_string(),
-            ],
-        )
-        .unwrap();
+        report(&db, "a", "2026-12-14", &[("cursor", "composer", n)]);
     }
     for _ in 0..2 {
         db.execute(WEEKLY, ["2026-12-14"]).unwrap();
@@ -421,4 +410,202 @@ fn a_profile_without_a_nickname_keeps_the_name() {
     assert_eq!(put(Some("fern"), 2, None), ("fern".into(), 1));
     assert_eq!(put(None, 3, Some(0)), ("fern".into(), 0));
     assert_eq!(put(Some(""), 4, None), (String::new(), 0));
+}
+
+/// Apply one report of `(provider, model, tokens)` rows as the worker does.
+fn report(db: &Connection, installation: &str, day: &str, rows: &[(&str, &str, u64)]) {
+    let rows: Vec<_> = rows
+        .iter()
+        .map(|(provider, model, tokens)| {
+            serde_json::json!({"provider":provider,"model":model,"tokens":tokens})
+        })
+        .collect();
+    let rows = serde_json::Value::from(rows).to_string();
+    let transaction = db.unchecked_transaction().unwrap();
+    for sql in APPLY_REPORT {
+        transaction
+            .execute(sql, [installation, day, &rows])
+            .unwrap();
+    }
+    transaction.commit().unwrap();
+}
+
+/// Every usage row as `installation day provider/model=tokens`.
+fn stored(db: &Connection) -> Vec<String> {
+    db.prepare("SELECT installation||' '||day||' '||provider||'/'||model||'='||tokens FROM usage ORDER BY installation,day,provider,model")
+        .unwrap()
+        .query_map([], |r| r.get(0))
+        .unwrap()
+        .map(Result::unwrap)
+        .collect()
+}
+
+const DAY: &str = "2026-12-13";
+
+/// A report that names the same usage differently replaces the provider's day,
+/// whether its total is equal or higher.
+#[test]
+fn renamed_models_replace_the_old_rows() {
+    for (opus, sonnet) in [(6, 4), (8, 5)] {
+        let db = migrated();
+        report(
+            &db,
+            "a",
+            DAY,
+            &[("claude", "other", 6), ("claude", "old", 4)],
+        );
+        report(
+            &db,
+            "a",
+            DAY,
+            &[("claude", "opus", opus), ("claude", "sonnet", sonnet)],
+        );
+        assert_eq!(
+            stored(&db),
+            [
+                format!("a {DAY} claude/opus={opus}"),
+                format!("a {DAY} claude/sonnet={sonnet}")
+            ]
+        );
+    }
+}
+
+/// A model may fall while the provider's total does not.
+#[test]
+fn a_current_report_sets_every_model_it_names() {
+    let db = migrated();
+    report(
+        &db,
+        "a",
+        DAY,
+        &[("claude", "opus", 6), ("claude", "sonnet", 4)],
+    );
+    report(
+        &db,
+        "a",
+        DAY,
+        &[("claude", "opus", 3), ("claude", "sonnet", 9)],
+    );
+    assert_eq!(
+        stored(&db),
+        [
+            format!("a {DAY} claude/opus=3"),
+            format!("a {DAY} claude/sonnet=9")
+        ]
+    );
+}
+
+/// A late message with a lower total neither lowers rows nor adds names.
+#[test]
+fn a_stale_report_changes_nothing() {
+    let db = migrated();
+    report(
+        &db,
+        "a",
+        DAY,
+        &[("claude", "opus", 6), ("claude", "sonnet", 4)],
+    );
+    let before = stored(&db);
+    report(&db, "a", DAY, &[("claude", "other", 9)]);
+    report(
+        &db,
+        "a",
+        DAY,
+        &[("claude", "opus", 7), ("claude", "other", 2)],
+    );
+    assert_eq!(stored(&db), before);
+}
+
+/// Replacing is limited to the installation, day and provider reported, and
+/// each provider of one report is judged on its own total.
+#[test]
+fn replacing_leaves_everything_else() {
+    let db = migrated();
+    report(
+        &db,
+        "a",
+        DAY,
+        &[
+            ("claude", "other", 5),
+            ("cursor", "composer", 8),
+            ("opencode", "glm", 3),
+        ],
+    );
+    report(&db, "a", "2026-12-12", &[("claude", "other", 5)]);
+    report(&db, "b", DAY, &[("claude", "other", 5)]);
+    report(
+        &db,
+        "a",
+        DAY,
+        &[("claude", "opus", 5), ("cursor", "auto", 2)],
+    );
+    assert_eq!(
+        stored(&db),
+        [
+            "a 2026-12-12 claude/other=5",
+            "a 2026-12-13 claude/opus=5",
+            "a 2026-12-13 cursor/composer=8",
+            "a 2026-12-13 opencode/glm=3",
+            "b 2026-12-13 claude/other=5",
+        ]
+    );
+}
+
+/// The app splits a day at 64 rows, so neither chunk removes the other's rows.
+#[test]
+fn chunks_of_one_day_only_add_and_raise() {
+    let db = migrated();
+    report(&db, "a", DAY, &[("claude", "other", 1)]);
+    let names: Vec<String> = (0..70).map(|i| format!("m{i:02}")).collect();
+    let chunk = |range: std::ops::Range<usize>, tokens| -> Vec<(&str, &str, u64)> {
+        names[range]
+            .iter()
+            .map(|name| ("opencode", name.as_str(), tokens))
+            .collect()
+    };
+    let head = [chunk(0..63, 1), vec![("claude", "opus", 2)]].concat();
+    assert_eq!(head.len(), 64);
+    report(&db, "a", DAY, &head);
+    assert_eq!(stored(&db).len(), 65);
+    // The tail's own total exceeds everything stored for its provider.
+    let tail = chunk(63..70, 100);
+    report(&db, "a", DAY, &tail);
+    assert_eq!(stored(&db).len(), 72);
+    report(&db, "a", DAY, &chunk(0..5, 1));
+    report(&db, "a", DAY, &chunk(63..65, 50));
+    assert_eq!(stored(&db).len(), 72);
+    assert!(stored(&db).contains(&format!("a {DAY} opencode/m63=100")));
+}
+
+/// A rebuilt week holds only the models usage still has; other weeks stay.
+#[test]
+fn weekly_totals_drop_renamed_models() {
+    let weeks = |db: &Connection| -> Vec<String> {
+        db.prepare("SELECT week||' '||model||'='||tokens FROM weekly ORDER BY week,model")
+            .unwrap()
+            .query_map([], |r| r.get(0))
+            .unwrap()
+            .map(Result::unwrap)
+            .collect()
+    };
+    for (statements, monday) in [(ROLL_UP, "2026-12-14"), (ROLL_UP_WEEK, "2026-12-07")] {
+        let db = migrated();
+        db.execute_batch("INSERT INTO weekly VALUES ('2026-10-05','claude','old',1),('2026-12-14','claude','current',2)").unwrap();
+        report(&db, "a", DAY, &[("claude", "other", 10)]);
+        for sql in statements {
+            db.execute(sql, [monday]).unwrap();
+        }
+        report(&db, "a", DAY, &[("claude", "opus", 10)]);
+        for sql in statements {
+            db.execute(sql, [monday]).unwrap();
+        }
+        assert_eq!(
+            weeks(&db),
+            [
+                "2026-10-05 old=1",
+                "2026-12-07 opus=10",
+                "2026-12-14 current=2"
+            ]
+        );
+    }
 }
