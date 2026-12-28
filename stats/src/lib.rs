@@ -7,12 +7,24 @@ use std::collections::BTreeSet;
 #[cfg(target_arch = "wasm32")]
 mod edge;
 
+/// Drops the rebuilt week so a model usage no longer has does not stay in it.
+pub const HISTORICAL_CLEAR: &str = "DELETE FROM weekly WHERE week=?1";
 pub const HISTORICAL_WEEK: &str = "INSERT INTO weekly(week,provider,model,tokens)
 SELECT ?1,provider,model,sum(tokens) FROM usage WHERE day>=?1 AND day<date(?1,'+7 days')
 GROUP BY provider,model ON CONFLICT(week,provider,model) DO UPDATE SET tokens=excluded.tokens";
+pub const DROP_REPLACED: &str = include_str!("drop_replaced.sql");
 pub const INGEST: &str = include_str!("ingest.sql");
+/// The weeks [`WEEKLY`] recomputes, dropped before it runs.
+pub const WEEKLY_CLEAR: &str = "DELETE FROM weekly WHERE week>=date(?1,'-35 days') AND week<?1";
 pub const WEEKLY: &str = include_str!("weekly.sql");
 pub const STANDINGS: &str = include_str!("standings.sql");
+/// Statements that apply one usage report, run in order in one transaction
+/// with `?1` installation, `?2` day and `?3` the report's rows as JSON.
+pub const APPLY_REPORT: [&str; 2] = [DROP_REPLACED, INGEST];
+/// Statements that rebuild the five weeks before the Monday `?1`.
+pub const ROLL_UP: [&str; 2] = [WEEKLY_CLEAR, WEEKLY];
+/// Statements that rebuild the week of the Monday `?1`.
+pub const ROLL_UP_WEEK: [&str; 2] = [HISTORICAL_CLEAR, HISTORICAL_WEEK];
 pub const PROFILE: &str = "INSERT INTO profiles(installation,nickname,changed_ms,show_mix) VALUES (?1,coalesce(?2,''),?3,coalesce(?4,0))
 ON CONFLICT(installation) DO UPDATE SET nickname=coalesce(?2,nickname),changed_ms=excluded.changed_ms,show_mix=coalesce(?4,show_mix)
 WHERE excluded.changed_ms > profiles.changed_ms";
