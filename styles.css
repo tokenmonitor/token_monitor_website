@@ -328,7 +328,7 @@ code { font-family: var(--font-mono); font-size: 0.86em; padding: 0.1em 0.38em; 
   .desk__left { display: none; }
   .desk__bar { justify-content: flex-end; padding: 0 4px; }
 }
-@media (max-width: 395px) { .status__seg:first-child { display: none; } }
+@media (max-width: 395px) { .status__seg:last-child { display: none; } }
 .status__seg {
   display: flex; align-items: center; gap: 7px; height: 22px; padding: 0 3px;
   border: 0; background: none; color: inherit; cursor: pointer; border-radius: 4px;
@@ -366,6 +366,8 @@ code { font-family: var(--font-mono); font-size: 0.86em; padding: 0.1em 0.38em; 
   font: inherit; font-size: 11px; color: var(--mac-secondary);
   transition: background 0.15s;
 }
+/* The panel is scaled down on phones; taller tabs keep a 24px touch target. */
+@media (max-width: 560px) { .tm-tab { height: 40px; } }
 .tm-tab + .tm-tab { box-shadow: inset 1px 0 0 var(--mac-primary-12); }
 .tm-tab img { width: 12px; height: 12px; filter: var(--logo-filter); opacity: 0.85; }
 .tm-tab[aria-selected="true"] { font-weight: 600; background: var(--mac-primary-08); color: var(--mac-label); }
