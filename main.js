@@ -13,24 +13,24 @@
     { name: "Claude", logo: "claude.svg", color: "var(--claude)", pool: "Mixed",
       text: "Five-hour and weekly limits, plus Claude Code cost estimates.",
       windows: [["5-Hour Window", 18], ["Weekly", 42]] },
-    { name: "Cursor", logo: "cursor.svg", color: "var(--cursor)", pool: "Monthly",
-      text: "Monthly usage by credit pool.",
-      windows: [["Total", 57], ["Auto + Composer", 41]] },
     { name: "Gemini", logo: "gemini.svg", color: "var(--gemini)", pool: "Mixed",
       text: "Usage by model group from the Antigravity CLI.",
       windows: [["5-Hour Window", 0], ["Weekly", 12]] },
-    { name: "Grokbot", logo: "grokbot.svg", color: "var(--grokbot)", pool: "Weekly",
+    { name: "Grok", logo: "grok.png", color: "var(--grok)", pool: "Weekly",
+      text: "With The X Subscription, Grok, Grok Bot and Grok Build draw on one weekly pool.",
+      segments: [["Grok", 14, "#1c61d1"], ["Grok Bot", 33, "#668cd1"], ["Grok Build", 19, "#8cc7ff"]] },
+    { name: "Grok Bot", logo: "grokbot.svg", color: "var(--grokbot)", pool: "Weekly",
       text: "Weekly bot usage.",
       windows: [["Weekly", 21]] },
+    { name: "Grok Build", logo: "cursor.svg", color: "var(--cursor)", pool: "Monthly",
+      text: "Monthly usage by credit pool.",
+      windows: [["Total", 57], ["Auto + Composer", 41]] },
     { name: "OpenCode Go", logo: "opencode.svg", color: "var(--opencode)", pool: "Mixed",
       text: "5-hour, weekly and monthly limits.",
       windows: [["5-Hour", 12], ["Weekly", 38], ["Monthly", 22]] },
     { name: "OpenRouter", logo: "openrouter.svg", color: "var(--openrouter)", pool: "Credits",
       text: "Account credits or a per-key cap.",
       windows: [["$18.00 of $75.00", 24]] },
-    { name: "SuperGrok", logo: "grok.png", color: "var(--grok)", pool: "Weekly",
-      text: "One weekly pool, split by product.",
-      segments: [["Chat", 38, "#1c61d1"], ["Build", 21, "#8cc7ff"], ["API", 8, "#38527a"], ["Imagine", 4, "#bfe6ff"]] },
   ];
 
   /* ---------- Nav ---------- */
@@ -87,6 +87,7 @@
       <div class="prov__win">
         <div class="prov__win-row"><span>Weekly pool</span><b>${used}%</b></div>
         <div class="prov__segs">${segs.map(([, v, c]) => `<i style="--w:${v}%;--sc:${c}"></i>`).join("")}</div>
+        <div class="prov__legend">${segs.map(([n, v, c]) => `<span><i style="--sc:${c}"></i>${n} ${v}%</span>`).join("")}</div>
       </div>`;
   };
   $("#providerGrid").innerHTML = PROVIDER_CARDS.map((p, i) => `
@@ -100,7 +101,7 @@
     </article>`).join("");
 
   /* ---------- Overview hourly chart (6am to 10pm, stacked like the app) ---------- */
-  const SERIES = [["Grok", "var(--grok)"], ["Grokbot", "var(--grokbot)"], ["Cursor", "var(--cursor)"], ["Claude", "var(--claude)"], ["Go", "var(--opencode)"]];
+  const SERIES = [["Grok", "var(--grok)"], ["Claude", "var(--claude)"], ["Go", "var(--opencode)"]];
   let seed = 7;
   const rand = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280);
   const hourRows = [];

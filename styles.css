@@ -684,6 +684,9 @@ code { font-family: var(--font-mono); font-size: 0.86em; padding: 0.1em 0.38em; 
 .prov.is-in .prov__bar i { transform: scaleX(1); }
 .prov__segs { display: flex; gap: 2px; height: 6px; border-radius: 3px; background: var(--line-2); overflow: hidden; }
 .prov__segs i { width: var(--w); background: var(--sc); border-radius: 2px; transform: scaleX(0); transform-origin: left; transition: transform 1.2s var(--ease) 0.25s; }
+.prov__legend { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 8px; font-size: var(--text-micro); color: var(--ink-2); }
+.prov__legend span { display: flex; align-items: center; gap: 4px; white-space: nowrap; }
+.prov__legend i { width: 6px; height: 6px; border-radius: 50%; background: var(--sc); }
 .prov.is-in .prov__segs i { transform: scaleX(1); }
 @media (prefers-color-scheme: dark) {
   .prov__logo img { filter: brightness(0) invert(1); }

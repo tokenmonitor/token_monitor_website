@@ -8,7 +8,7 @@
   "use strict";
 
   // Every provider that reports token counts, in display order.
-  var PROVIDERS = [["claude", "Claude Code"], ["cursor", "Cursor"], ["opencode", "OpenCode"], ["openrouter", "OpenRouter"]];
+  var PROVIDERS = [["claude", "Claude Code"], ["cursor", "Grok Build"], ["opencode", "OpenCode"], ["openrouter", "OpenRouter"]];
   var FAMILIES = [["opus", "Opus"], ["sonnet", "Sonnet"], ["other", "Other"]];
 
   // "claude-sonnet-5-5" reads as "Sonnet 5.5". Other IDs stay as reported.
