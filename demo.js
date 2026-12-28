@@ -16,11 +16,11 @@
     opencode: "rgb(255 140 0 / 0.85)",
     claude: "rgb(217 120 87 / 0.85)",
     chatgpt: "rgb(41 133 117 / 0.85)",
-    openrouter: "rgb(115 92 230 / 0.85)",
     grokbot: "rgb(97 107 128 / 0.85)",
-    grokbuild: "rgb(140 199 255 / 0.85)",
     gemini: "rgb(66 133 245 / 0.85)",
   };
+  // OpenCode weekly and monthly bars (ModelPalette.purple).
+  const PURPLE = "rgb(148 112 219)";
   // The shared pool's three parts (All tab bar and combined Grok tab).
   const POOL = { grok: "rgb(28 97 209)", bot: "rgb(102 140 209)", build: "rgb(140 199 255)" };
   // Grok product palette (ProductColor).
@@ -32,12 +32,9 @@
   const LOGO = {
     gemini: "assets/logos/gemini.svg",
     grok: "assets/logos/grok.svg",
-    grokchat: "assets/logos/grok.svg",
-    grokbuild: "assets/logos/cursor.svg",
     opencode: "assets/logos/opencode.svg",
     claude: "assets/logos/claude.svg",
     chatgpt: "assets/logos/chatgpt.svg",
-    openrouter: "assets/logos/openrouter.svg",
     grokbot: "assets/logos/grokbot.svg",
     tokenmon: "assets/logos/tokenmon-mark.png",
   };
@@ -118,7 +115,7 @@
         const idx = dayIndex(first, d);
         if (idx >= 0 && idx < values.length) spent = values[idx] ?? 0;
       } else if (!future) {
-        spent = earlierDays[i] ?? 0;
+        spent = (earlierDays[i] ?? 0) * daily / weekly;
       }
       return { d, spent, future, isToday: sameDay(d, today), eaten: 0 };
     });
@@ -209,7 +206,7 @@
 
   /* ---------- Sample snapshots (made-up figures, relative to today) ---------- */
   // One account on The X Subscription: Grok, Grok Bot and Grok Build draw on
-  // one weekly pool, so every Grok tab shows the same total and daily bars.
+  // one weekly pool, so the Grok and Grok Bot tabs show the same total and daily bars.
   const pool = {
     used: 66,
     values: [19, 21, 14, 12],
@@ -222,7 +219,6 @@
     { name: "Grok Build", pct: 19, color: POOL.build, items: [["", "9.4M tokens", POOL.build], ["", "$7.20 this month", POOL.build]] },
   ];
   const grokStats = [["Monthly spend", "$38.60"], ["Total tokens", "52M"], ["Input tokens", "1.8M"], ["Output tokens", "610K"]];
-  const buildStats = [["Monthly spend", "$7.20"], ["Total tokens", "9.4M"], ["Input tokens", "313K"], ["Output tokens", "104K"]];
 
   const claudeReset = at(addDays(today, 4), 1);
   const claude = {
@@ -239,13 +235,21 @@
     { id: "gemini-shared", name: "Claude and GPT models", five: 10, week: 61, values: [24, 21, 16], first: addDays(today, -2), reset: at(addDays(today, 4), 10), models: "Claude Opus 5.6, Claude Sonnet 5.6" },
   ];
 
-  // Tokens by hour, 6am to 10pm: [Grok, Claude].
-  const HOURS = [[0, 0], [0, 0], [1, 0], [5, 2], [7, 4], [3, 3], [2, 6], [6, 5], [9, 3], [4, 7], [2, 4], [1, 2], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0]];
+  // OpenCode Go limits: $12 per 5 hours, $30 per week, $60 per month.
+  const opencode = {
+    five: 15, week: 24, month: 12, values: [4, 3, 2, 3], first: addDays(today, -3),
+    weekReset: at(addDays(today, 3), 9), monthReset: at(addDays(today, 27), 9),
+    stats: [["Monthly spend", "$7.20"], ["Total tokens", "21M"], ["Input tokens", "1.1M"], ["Output tokens", "240K"]],
+    models: [["GLM-5.1", 3.9], ["Kimi K2.5", 2.2], ["MiniMax M2.5", 1.1]],
+  };
+
+  // Tokens by hour, 6am to 10pm: [Grok, Claude, OpenCode Go].
+  const HOURS = [[0, 0, 0], [0, 0, 0], [1, 0, 0], [5, 2, 0], [7, 4, 1], [3, 3, 2], [2, 6, 0], [6, 5, 1], [9, 3, 0], [4, 7, 2], [2, 4, 1], [1, 2, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]];
+  const HOUR_SERIES = [["Grok", C.grok], ["Claude", C.claude], ["Go", C.opencode]];
 
   /* ---------- Panel parts ---------- */
-  const poolCard = (color, label) => card(`
-    ${sectionRow("Usage Pool Weekly", label ? "" : `${pool.used}% Used`)}
-    ${label ? `<div class="tm-track__row"><span class="tm-digit">${label}</span><span class="tm-digit">${pool.used}% Used</span></div>` : ""}
+  const poolCard = (color) => card(`
+    ${sectionRow("Usage Pool Weekly", `${pool.used}% Used`)}
     ${bar(pool.used, color)}
     <div class="tm-reset">${resetCaption(pool.reset)}</div>`);
   const poolBudget = (id, accent) => budgetCard({ id, first: pool.first, values: pool.values, used: pool.used, accent });
@@ -263,6 +267,10 @@
       <div class="tm-group__head tm-body">${dot(s.color)}<b>${s.name}</b><span class="tm-spacer"></span><span class="tm-digit">${s.pct}%</span></div>
       <div class="tm-group__items">${s.items.map(([n, v, c]) => `<span class="tm-cat">${dot(c)}${n ? `${n} ${v}` : v}</span>`).join("")}</div>
     </div>`).join("")}`);
+  const modelRows = (models, most, color, logo) => models.map(([name, usd]) => `<div class="tm-track">
+      <div class="tm-track__row"><span class="tm-hlabel">${logo ? img(logo) : ""}<span class="tm-digit">${name}</span></span><span class="tm-digit">$${usd.toFixed(2)}</span></div>
+      ${bar(usd * 100 / most, color)}
+    </div>`).join("");
   const statGrid = (stats, note = "") => `<div class="tm-card tm-stats">
     ${stats.map(([l, v]) => `<div class="tm-stat">${section(l)}<b class="tm-digit">${v}</b></div>`).join("")}
     ${note ? `<div class="tm-stats__note tm-reset">${note}</div>` : ""}
@@ -282,25 +290,28 @@
     ${body}
     ${signsOut ? signOut() : ""}`);
   const usageToday = () => {
-    const max = Math.max(...HOURS.map(([a, b]) => a + b));
+    const max = Math.max(...HOURS.map((parts) => parts.reduce((a, b) => a + b)));
     const axis = { 0: "6", 3: "9", 6: "12", 9: "3", 12: "6", 16: "10" };
     return card(`
       ${section("Usage Today")}
-      <div class="tm-hours">${HOURS.map(([g, c], i) => `<div class="tm-hours__col">
-        <div class="tm-hours__stem">${g + c ? `<div style="height:${((g + c) * 100 / max).toFixed(1)}%"><i style="--c:${C.grok};flex:${g}"></i><i style="--c:${C.claude};flex:${c}"></i></div>` : "<span></span>"}</div>
+      <div class="tm-hours">${HOURS.map((parts, i) => {
+        const total = parts.reduce((a, b) => a + b);
+        return `<div class="tm-hours__col">
+        <div class="tm-hours__stem">${total ? `<div style="height:${(total * 100 / max).toFixed(1)}%">${parts.map((v, k) => `<i style="--c:${HOUR_SERIES[k][1]};flex:${v}"></i>`).join("")}</div>` : "<span></span>"}</div>
         <small>${axis[i] ?? ""}</small>
-      </div>`).join("")}</div>
-      <div class="tm-cats"><span class="tm-cat tm-caption">${dot(C.grok)}Grok</span><span class="tm-cat tm-caption">${dot(C.claude)}Claude</span></div>`);
+      </div>`;
+      }).join("")}</div>
+      <div class="tm-cats">${HOUR_SERIES.map(([name, c]) => `<span class="tm-cat tm-caption">${dot(c)}${name}</span>`).join("")}</div>`);
   };
   const topProviders = () => card(`
     ${sectionRow("Top Providers This Month", "by spend")}
-    ${[["claude", "Claude", "~$96.40", 100, C.claude], ["grok", "Grok", "$38.60", 40, C.grok]].map(([id, name, usd, w, c]) => `<div class="tm-track">
+    ${[["claude", "Claude", "~$96.40", 100, C.claude], ["grok", "Grok", "$38.60", 40, C.grok], ["opencode", "OpenCode", "~$7.20", 7, C.opencode]].map(([id, name, usd, w, c]) => `<div class="tm-track">
       <div class="tm-track__row"><span class="tm-hlabel">${img(LOGO[id])}<span class="tm-digit">${name}</span></span><span class="tm-digit">${usd}</span></div>
       ${bar(w, c)}
     </div>`).join("")}`);
   const nextResets = () => card(`
     ${section("Next Resets")}
-    ${[["claude", "Claude", "5-Hour Window", nextHour(3)], ["grok", "Grok", "Weekly", pool.reset], ["claude", "Claude", "Weekly", claudeReset], ["chatgpt", "ChatGPT", "Weekly", chatgpt.reset]]
+    ${[["claude", "Claude", "5-Hour Window", nextHour(3)], ["grok", "Grok", "Weekly", pool.reset], ["claude", "Claude", "Weekly", claudeReset], ["chatgpt", "ChatGPT", "Weekly", chatgpt.reset], ["opencode", "OpenCode", "Weekly", opencode.weekReset]]
       .sort((a, b) => a[3] - b[3])
       .map(([id, name, win, when]) => `<div class="tm-hrow"><span class="tm-hlabel">${img(LOGO[id])}<span class="tm-digit">${name}</span></span><span class="tm-caption">${win}</span><span class="tm-spacer"></span><span class="tm-digit">${inLabel(when)}</span></div>`).join("")}`);
 
@@ -308,10 +319,6 @@
   const PANELS = {
     all: () => `
       ${header("tokenmon", "TokenMon", "v1.17.0")}
-      ${overviewCard("grok", "Grok", "Weekly", pool.used, `
-        ${seg(shares.map((s) => [s.name, s.pct, s.color]), 100)}
-        ${chips(shares.map((s) => [s.name, s.pct, s.color]))}
-        <div class="tm-reset">${resetCaption(pool.reset)}</div>`)}
       ${overviewCard("claude", "Claude", "Weekly", claude.week, `
         ${seg(claude.split, 100)}
         ${chips(claude.split, "~")}
@@ -319,39 +326,17 @@
       ${overviewCard("chatgpt", "ChatGPT", "Codex", chatgpt.week, `
         ${bar(chatgpt.week, C.chatgpt)}
         <div class="tm-reset">${resetCaption(chatgpt.reset)}</div>`)}
+      ${overviewCard("grok", "Grok", "Weekly", pool.used, `
+        ${seg(shares.map((s) => [s.name, s.pct, s.color]), 100)}
+        ${chips(shares.map((s) => [s.name, s.pct, s.color]))}
+        <div class="tm-reset">${resetCaption(pool.reset)}</div>`)}
       ${overviewCard("gemini", "Gemini", "Weekly", null, gemini.map((g) => `${track(g.name, g.week, C.gemini, resetCaption(g.reset))}`).join(""), false)}
+      ${overviewCard("opencode", "OpenCode", "Monthly", opencode.month, `
+        ${bar(opencode.month, PURPLE)}
+        <div class="tm-reset">${resetCaption(opencode.monthReset)}</div>`)}
       ${usageToday()}
       ${topProviders()}
       ${nextResets()}`,
-
-    grok: () => `
-      ${header("grok", "Grok")}
-      ${poolCard(C.grok)}
-      ${groupedBreakdown()}
-      ${poolBudget("grok", C.grok)}
-      ${statGrid(grokStats)}
-      ${signOut()}`,
-
-    grokchat: () => `
-      ${header("grokchat", "Grok Chat")}
-      ${poolCard(C.grok)}
-      ${breakdown([["Chat", 10, P.chat], ["Imagine", 4, P.imagine]])}
-      ${poolBudget("grokchat", C.grok)}
-      ${signOut()}`,
-
-    grokbot: () => `
-      ${header("grokbot", "Grok Bot")}
-      ${poolCard(C.grokbot)}
-      ${breakdown(shares[1].items.map(([n, v, c]) => [n, parseInt(v, 10), c]))}
-      ${poolBudget("grokbot", C.grokbot)}
-      ${signOut()}`,
-
-    grokbuild: () => `
-      ${header("grokbuild", "Grok Build")}
-      ${poolCard(C.grokbuild, "Total")}
-      ${poolBudget("grokbuild", C.grokbuild)}
-      ${statGrid(buildStats)}
-      ${signOut()}`,
 
     claude: () => `
       ${header("claude", "Claude")}
@@ -361,10 +346,7 @@
       ${budgetCard({ id: "claude", first: claude.first, values: claude.values, used: claude.week, accent: C.claude })}
       ${statGrid(claude.stats, "This PC")}
       ${card(`${sectionRow("Models This Month", "")}
-        ${claude.models.map(([name, usd]) => `<div class="tm-track">
-          <div class="tm-track__row"><span class="tm-hlabel">${img(LOGO.claude)}<span class="tm-digit">${name}</span></span><span class="tm-digit">$${usd.toFixed(2)}</span></div>
-          ${bar(usd * 100 / claude.models[0][1], C.claude)}
-        </div>`).join("")}`)}
+        ${modelRows(claude.models, claude.models[0][1], C.claude, LOGO.claude)}`)}
       ${signOut(2)}`,
 
     chatgpt: () => `
@@ -374,6 +356,21 @@
       ${budgetCard({ id: "chatgpt", first: chatgpt.first, values: chatgpt.values, used: chatgpt.week, accent: C.chatgpt })}
       ${signOut(1)}`,
 
+    grok: () => `
+      ${header("grok", "Grok")}
+      ${poolCard(C.grok)}
+      ${groupedBreakdown()}
+      ${poolBudget("grok", C.grok)}
+      ${statGrid(grokStats)}
+      ${signOut()}`,
+
+    grokbot: () => `
+      ${header("grokbot", "Grok Bot")}
+      ${poolCard(C.grokbot)}
+      ${breakdown(shares[1].items.map(([n, v, c]) => [n, parseInt(v, 10), c]))}
+      ${poolBudget("grokbot", C.grokbot)}
+      ${signOut()}`,
+
     gemini: () => `
       ${header("gemini", "Gemini")}
       ${gemini.map((g) => `${card(`${section(g.name)}
@@ -381,19 +378,31 @@
         ${track("Weekly", g.week, C.gemini, resetCaption(g.reset))}
         <div class="tm-caption">Models in this group: ${g.models}</div>`)}
       ${budgetCard({ id: g.id, first: g.first, values: g.values, used: g.week, accent: C.gemini, groupLabel: g.name })}`).join("")}`,
+
+    opencode: () => `
+      ${header("opencode", "OpenCode Go")}
+      ${card(`${section("Usage Pool Mixed")}
+        ${track("5-Hour", opencode.five, C.opencode, "Resets in 3 hours")}
+        ${track("Weekly", opencode.week, PURPLE, resetCaption(opencode.weekReset))}
+        ${track("Monthly", opencode.month, PURPLE, resetCaption(opencode.monthReset))}`)}
+      ${budgetCard({ id: "opencode", first: opencode.first, values: opencode.values, used: opencode.month, daily: 100 / 30, laterDays: 23, accent: C.opencode })}
+      ${card(`${section("Top Models by Spend")}
+        ${modelRows(opencode.models, 7.2, C.opencode)}`)}
+      ${statGrid(opencode.stats, "This PC")}
+      ${signOut()}`,
   };
 
   /* ---------- Switcher: four to a row, All first ---------- */
   const TABS = [
-    ["all", "All"], ["grok", "Grok"], ["grokchat", "Grok Chat"], ["grokbot", "Grok Bot"],
-    ["grokbuild", "Grok Build"], ["claude", "Claude"], ["chatgpt", "ChatGPT"], ["gemini", "Gemini"],
+    ["all", "All"], ["claude", "Claude"], ["chatgpt", "ChatGPT"], ["grok", "Grok"],
+    ["grokbot", "Grok Bot"], ["gemini", "Gemini"], ["opencode", "OpenCode"],
   ];
   const tabsEl = $("#tmTabs");
   const content = $("#tmContent");
   const desk = $("#desk");
   const panel = $("#tmPanel");
   const stage = desk.closest(".stage");
-  const ACCENT = { all: "var(--grok)", gemini: C.gemini, grok: "var(--grok)", grokchat: "var(--grok)", grokbot: "var(--grokbot)", grokbuild: POOL.build, claude: "var(--claude)", chatgpt: "var(--chatgpt)" };
+  const ACCENT = { all: "var(--grok)", gemini: C.gemini, grok: "var(--grok)", claude: "var(--claude)", chatgpt: "var(--chatgpt)", opencode: "var(--opencode)", grokbot: "var(--grokbot)" };
 
   const rows = [];
   for (let i = 0; i < TABS.length; i += 4) rows.push(TABS.slice(i, i + 4));
@@ -405,7 +414,7 @@
 
   /* ---------- Menu bar graphs ---------- */
   const statusEl = $("#statusItem");
-  const STATUS = [["grok", pool.used, C.grok], ["claude", claude.five, C.claude], ["chatgpt", chatgpt.week, C.chatgpt], ["gemini", gemini[0].five, C.gemini]];
+  const STATUS = [["claude", claude.five, C.claude], ["chatgpt", chatgpt.week, C.chatgpt], ["grok", pool.used, C.grok], ["gemini", gemini[0].five, C.gemini]];
   statusEl.innerHTML = STATUS.map(([id, pct, c]) => `
     <button class="status__seg" type="button" data-id="${id}" aria-label="${TABS.find(([key]) => key === id)[1]} ${pct}% used">
       ${img(LOGO[id])}<span class="status__pct">${pct}%</span><span class="status__bar"><i style="--c:${c}" data-w="${pct}"></i></span>
@@ -469,7 +478,7 @@
 
   /* ---------- Demo cursor walks through the tabs ---------- */
   const cursorEl = $("#fakeCursor");
-  const tour = ["grok", "grokchat", "grokbot", "grokbuild", "all", "claude", "forecast", "chatgpt", "usage", "gemini"];
+  const tour = ["claude", "forecast", "chatgpt", "usage", "grok", "grokbot", "gemini", "opencode", "all"];
   let step = 0;
   let timer = 0;
   let inView = true;
@@ -533,7 +542,7 @@
     cursorEl.style.setProperty("--cy", `${d.height * 0.8}px`);
   });
 
-  select("grok");
+  select("claude");
   fillBars(statusEl);
   step = 1;
 })();
