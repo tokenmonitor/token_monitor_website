@@ -358,7 +358,7 @@ code { font-family: var(--font-mono); font-size: 0.86em; padding: 0.1em 0.38em; 
 
 /* Provider switcher: equal-width grid, 3 per row, 28pt rows, 6pt corners */
 .tm-switcher { border: 1px solid var(--mac-primary-12); border-radius: 6px; overflow: hidden; margin-bottom: 12px; }
-.tm-switcher__row { display: grid; grid-template-columns: repeat(3, 1fr); }
+.tm-switcher__row { display: grid; grid-template-columns: repeat(4, 1fr); }
 .tm-switcher__row + .tm-switcher__row { border-top: 1px solid var(--mac-primary-12); }
 .tm-tab {
   display: flex; align-items: center; justify-content: center; gap: 4px;
@@ -425,6 +425,26 @@ code { font-family: var(--font-mono); font-size: 0.86em; padding: 0.1em 0.38em; 
 .tm-cat { display: flex; align-items: center; gap: 5px; white-space: nowrap; }
 .tm-cat i { width: 7px; height: 7px; border-radius: 50%; background: var(--c); flex: none; }
 .tm-cat b { font-weight: 600; }
+.tm-cats--spread { justify-content: space-between; }
+
+.tm-group { display: flex; flex-direction: column; gap: 4px; padding-top: 8px; border-top: 1px solid var(--mac-separator); }
+.tm-group__head { display: flex; align-items: center; gap: 6px; }
+.tm-group__head i { width: 7px; height: 7px; border-radius: 50%; background: var(--c); }
+.tm-group__items { display: flex; flex-wrap: wrap; gap: 4px 14px; padding-left: 13px; }
+
+.tm-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 0; padding: 0; }
+.tm-stat { display: flex; flex-direction: column; gap: 6px; padding: 12px; }
+.tm-stat:nth-child(even) { border-left: 1px solid var(--mac-separator); }
+.tm-stat:nth-child(n + 3) { border-top: 1px solid var(--mac-separator); }
+.tm-stats__note { grid-column: 1 / -1; padding: 5px 12px; text-align: right; border-top: 1px solid var(--mac-separator); font-size: 10px; }
+
+.tm-hours { display: flex; align-items: flex-end; gap: 3px; height: 88px; }
+.tm-hours__col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.tm-hours__col small { height: 12px; font-size: 10px; font-weight: 600; color: var(--mac-secondary); }
+.tm-hours__stem { display: flex; align-items: flex-end; justify-content: center; width: 100%; height: 68px; }
+.tm-hours__stem div { display: flex; flex-direction: column-reverse; width: 10px; border-radius: 4px; overflow: hidden; }
+.tm-hours__stem i { background: var(--c); }
+.tm-hours__stem span { width: 10px; height: 2px; background: var(--mac-primary-12); }
 
 /* Daily budget stems: 12×68pt, 5pt corners */
 .tm-mode { display: flex; padding: 2px; border-radius: 7px; background: var(--mac-primary-08); }
