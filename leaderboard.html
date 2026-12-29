@@ -2,148 +2,200 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Community leaderboard · TokenMon</title>
   <meta name="referrer" content="no-referrer">
   <meta name="robots" content="noindex">
-  <title>Community leaderboard · TokenMon</title>
-  <link rel="icon" href="/assets/favicon.svg">
-  <link rel="stylesheet" href="/styles.css?v=board1">
-  <link rel="stylesheet" href="/leaderboard.css?v=4">
+  <meta name="theme-color" content="#f7f6f3" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0f0f12" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/assets/app-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css?v=20261229">
+  <link rel="stylesheet" href="/leaderboard.css?v=5">
+  <script src="/theme.js?v=20261229"></script>
+  <script src="/mascot.js?v=20261229" defer></script>
   <script src="/leaderboard-range.js?v=1" defer></script>
-  <script src="/leaderboard-chart.js?v=2" defer></script>
+  <script src="/leaderboard-chart.js?v=3" defer></script>
   <script src="/leaderboard-models.js?v=2" defer></script>
-  <script src="/leaderboard.js?v=9" defer></script>
+  <script src="/leaderboard.js?v=10" defer></script>
 </head>
 <body>
-  <header class="top"><a class="brand" href="/"><img src="/assets/app-icon.png" alt="" width="32" height="32">TokenMon</a>
-    <div class="top__actions">
-      <a class="btn btn--ghost btn--small" href="/#install">Get TokenMon</a>
-      <button type="button" class="btn btn--primary btn--small" id="join">Join the leaderboard</button>
-    </div>
+  <header class="nav in" id="nav">
+    <a class="brand" href="/" aria-label="TokenMon home">TokenMon</a>
+    <a class="opt" href="/#features">How it works</a>
+    <a class="opt" href="/#privacy">Privacy</a>
+    <a class="opt" href="/leaderboard" aria-current="page">Leaderboard</a>
+    <a class="opt" href="https://github.com/tokenmonitor/token_monitor">GitHub</a>
+    <button class="icon" type="button" aria-label="Switch between light and dark" data-theme-toggle hidden><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M10 2a8 8 0 0 1 0 16Z" fill="currentColor"/></svg></button>
+    <a class="btn" href="/support.html?download=choose">Download</a>
   </header>
-  <main>
-    <div class="heading"><img class="mark" src="/assets/logos/leaderboard.svg" alt="" width="56" height="56"><h1>Leaderboard</h1><span id="badge" hidden></span></div>
-    <nav id="tabs" aria-label="Leaderboard views">
-      <button type="button" data-tab="overall">Overall</button>
-      <button type="button" data-tab="models">Models</button>
-    </nav>
-    <section id="range" aria-label="Time frame" hidden>
-      <div id="periods" role="group" aria-label="Show winners for"></div>
-      <form id="custom" hidden>
-        <label>From <input type="date" id="from" required></label>
-        <label>To <input type="date" id="to" required></label>
-        <button class="btn btn--primary btn--small">Show range</button>
-        <span id="invalid" role="alert"></span>
-      </form>
-    </section>
+
+  <main class="page in">
+    <div class="intro">
+      <div>
+        <h1>Leaderboard</h1>
+        <p class="lede">See how your week compares with everyone who shares theirs. Your usage stays off this page unless you join.</p>
+      </div>
+      <button type="button" class="btn" id="join">Join the leaderboard</button>
+    </div>
+
+    <div class="controls">
+      <div class="seg" id="tabs" role="group" aria-label="View">
+        <button type="button" data-tab="overall">Overall</button>
+        <button type="button" data-tab="models">Models</button>
+      </div>
+      <span id="badge" hidden></span>
+      <div id="range" hidden>
+        <form id="custom" hidden>
+          <label for="from">From</label><input type="date" id="from" required>
+          <label for="to">to</label><input type="date" id="to" required>
+          <button class="soft">Show dates</button>
+        </form>
+        <select id="period" aria-label="Time frame"></select>
+      </div>
+    </div>
+    <p id="invalid" role="alert"></p>
     <p id="notice" role="status" hidden></p>
 
     <div id="overall">
-      <section id="trend" class="card" hidden aria-labelledby="trend-title">
+      <section id="trend" class="card pad" hidden aria-labelledby="trend-title">
         <div class="card__head">
-          <h2 id="trend-title">Community usage</h2>
-          <strong id="trend-total"></strong>
+          <h2 id="trend-title">Everyone’s usage</h2>
+          <strong class="total" id="trend-total"></strong>
         </div>
-        <div id="chart"></div>
-        <details id="trend-data"><summary>Daily totals</summary>
-          <table><thead><tr><th>UTC date</th><th>Tokens</th><th>Reporting IDs</th></tr></thead><tbody id="trend-rows"></tbody></table>
+        <p class="mid" id="trend-day" aria-live="polite"></p>
+        <div id="chart" hidden>
+          <div class="chart__ticks" id="ticks" aria-hidden="true"></div>
+          <div class="plot" id="plot">
+            <svg viewBox="0 0 1000 200" preserveAspectRatio="none" role="img" aria-label="Tokens per UTC day from everyone who shares. Daily totals below lists each day.">
+              <path class="area" id="area"/>
+              <path class="line" id="line" vector-effect="non-scaling-stroke"/>
+            </svg>
+            <div class="walker" id="surfer"><div>
+              <svg viewBox="28 23 144 154" aria-hidden="true">
+                <path class="bot-body" d="M30 100C30 52 60 25 100 25s70 27 70 75v57c0 10-8 18-18 18h-10c-8 0-13-11-42-11s-34 11-42 11H48c-10 0-18-8-18-18Z"/>
+                <rect class="bot-visor" x="46" y="72" width="108" height="56" rx="28"/>
+                <g class="bot-eyes"><g class="bot-blink"><circle class="bot-eye" cx="78" cy="100" r="12"/><circle class="bot-eye" cx="122" cy="100" r="12"/></g></g>
+              </svg>
+            </div></div>
+          </div>
+          <div class="chart__days" id="chart-days" aria-hidden="true"></div>
+        </div>
+        <details id="trend-data"><summary>Daily totals<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6l5 5 5-5"/></svg></summary>
+          <table class="ranks">
+            <thead><tr><th scope="col">Date (UTC)</th><th scope="col">Tokens</th><th scope="col">IDs</th></tr></thead>
+            <tbody id="trend-rows"></tbody>
+          </table>
         </details>
       </section>
 
-      <section id="board" class="card" hidden aria-labelledby="board-title">
+      <section id="board" class="card pad" hidden aria-labelledby="board-title">
         <div class="card__head">
           <h2 id="board-title">Standings</h2>
-          <div class="actions">
-            <button type="button" id="find" class="btn btn--ghost btn--small">Find my row</button>
-            <button type="button" id="edit" class="btn btn--ghost btn--small" aria-expanded="false" aria-controls="editor">Set my nickname</button>
-          </div>
+          <button type="button" id="find" class="soft">Find my row</button>
+          <button type="button" id="edit" class="soft" aria-expanded="false" aria-controls="editor">Set my nickname</button>
         </div>
-        <form id="editor" hidden>
-          <label for="nickname">Public nickname</label>
-          <div class="actions">
-            <input id="nickname" maxlength="24" pattern="[a-zA-Z0-9_\-]{1,24}" autocomplete="off" placeholder="e.g. night_owl" required>
-            <button id="propose" class="btn btn--primary btn--small">Review in TokenMon</button>
-            <button id="clear" type="button" class="btn btn--ghost btn--small">Use ID only</button>
+        <p class="mid" id="key"></p>
+        <form id="editor" class="well" hidden novalidate>
+          <label class="field" for="nickname">Public nickname</label>
+          <div class="row">
+            <input id="nickname" maxlength="24" autocomplete="off" placeholder="night_owl">
+            <button id="propose" class="btn">Review in TokenMon</button>
+            <button id="clear" type="button" class="soft">Use my ID only</button>
           </div>
-          <p>Use up to 24 letters (A–Z), numbers, underscores or hyphens.</p>
-          <p id="explain">With sharing enabled, approve the change in the running desktop app. Check the ID in the dialog. Anyone can link this name to your public usage. Never enter your key or backup here.</p>
-          <p id="reply" role="status"></p>
+          <p class="small" id="reply" role="status"></p>
+          <p class="small mid" id="explain">You approve the change in TokenMon, with sharing turned on. Check that the ID matches yours. Anyone can link this name to your usage, so never enter your key or backup here.</p>
         </form>
-        <div class="identity">
-          <div id="avatar"></div>
-          <div><strong id="name"></strong><code id="key"></code></div>
-        </div>
-        <div id="metrics" role="group" aria-label="Rank by"></div>
-        <table class="ranks">
-          <thead><tr><th>Rank</th><th>Name</th><th id="unit"></th><th>Percentile</th></tr></thead>
+        <div id="metrics" class="tiles" role="group" aria-label="Rank by"></div>
+        <table class="ranks ranks--people">
+          <thead><tr><th scope="col">Rank</th><th scope="col">Name</th><th scope="col" id="unit"></th><th scope="col">Percentile</th></tr></thead>
           <tbody id="rows"></tbody>
         </table>
-        <div id="pages"><button type="button" id="back">← Previous</button><span id="page"></span><button type="button" id="next">Next →</button></div>
+        <div id="pages"><button type="button" class="soft" id="back">Previous</button><span class="mid small" id="page"></span><button type="button" class="soft" id="next">Next</button></div>
       </section>
 
-      <section id="popular" class="card" hidden aria-labelledby="popular-title">
+      <section id="popular" class="card pad" hidden aria-labelledby="popular-title">
         <div class="card__head">
           <h2 id="popular-title">Tokens by model</h2>
-          <button type="button" id="all-models" class="more">All models →</button>
+          <button type="button" id="all-models" class="soft">See all models</button>
         </div>
-        <ul id="popular-rows" class="bars"></ul>
+        <ul id="popular-rows" class="lines"></ul>
       </section>
 
-      <section id="mix" class="card" hidden aria-labelledby="mix-title">
+      <section id="mix" class="card pad" hidden aria-labelledby="mix-title">
         <div class="card__head">
           <h2 id="mix-title">Who’s using what model</h2>
           <ul id="legend"></ul>
         </div>
-        <ul id="mix-rows" class="bars"></ul>
-        <p id="mix-empty" hidden>No one shows their model mix in this period.</p>
+        <ul id="mix-rows" class="lines lines--people"></ul>
+        <p class="mid" id="mix-empty" hidden>No one shows their model mix in this period.</p>
       </section>
     </div>
 
     <div id="models" hidden>
-      <div id="providers" role="group" aria-label="Provider"></div>
-      <section class="card" aria-labelledby="provider-title">
-        <div class="card__head"><h2 id="provider-title">Claude Code</h2></div>
-        <ul id="provider-rows" class="bars"></ul>
-        <p id="provider-empty" hidden>No reports in this period.</p>
+      <div id="providers" class="tiles tiles--four" role="group" aria-label="Provider"></div>
+      <section class="card pad" aria-labelledby="provider-title">
+        <h2 id="provider-title">Claude Code</h2>
+        <ul id="provider-rows" class="lines"></ul>
+        <p class="mid" id="provider-empty" hidden>No one has reported usage for this provider in this time frame.</p>
       </section>
-      <section id="weekly" class="card" hidden aria-labelledby="weekly-title">
-        <div class="card__head"><h2 id="weekly-title">Weekly totals</h2></div>
-        <table class="ranks">
-          <thead><tr><th>Rank</th><th>Week</th><th>Model</th><th>Tokens</th></tr></thead>
+      <section id="weekly" class="card pad" hidden aria-labelledby="weekly-title">
+        <h2 id="weekly-title">Weekly totals</h2>
+        <p class="mid" id="week"></p>
+        <table class="ranks ranks--week">
+          <thead><tr><th scope="col">Rank</th><th scope="col">Model</th><th scope="col">Provider</th><th scope="col">Tokens</th></tr></thead>
           <tbody id="weekly-rows"></tbody>
         </table>
       </section>
     </div>
 
-    <details><summary>How do I compare my usage?</summary>
-      <p>Choose Join the leaderboard with TokenMon running, or open Settings → Data. Sharing is optional. Joining can include today; turning sharing on in Settings starts with the next full UTC day. TokenMon sends changed totals hourly by default. You can choose 30 or 15 minutes. Once usage has been reported, open the leaderboard from the app to find your public ID.</p>
-      <p>In Settings → Data, enter a public nickname and choose Review, or leave the field empty and choose Clear. Once you confirm, TokenMon signs the request and sends it directly. Your model mix appears only if you turn on Show my model mix. Anyone can associate a published name with your usage. Names can repeat, so check the ID. Your private key stays in the app.</p>
-    </details>
-    <details><summary>How are places and percentiles calculated?</summary>
-      <p>Each public key with usage in the selected period counts once. Reports are daily UTC totals, so every period covers whole UTC dates. Today covers the current UTC date so far, and yesterday the previous UTC date. Last 7 and last 30 days include today. This month runs from the first of the current UTC month, and last month covers the whole previous month. All time includes all reported UTC dates. A custom range includes both dates you pick. We add all reported tokens, take the largest daily total for busiest day, and count dates with usage for active days. Equal values share rank.</p>
-      <p>Percentile is the percentage of other reporting IDs with a strictly lower value. A single participant has no percentile. We calculate it before selecting the top 100.</p>
-      <p>Counts are self-reported. Signatures verify the key that submitted a report. They don’t prove usage, productivity or a unique person.</p>
-    </details>
-    <footer><a href="/#privacy">Privacy</a><a href="/leaderboard/weekly">Weekly model totals</a><a href="/support">Support TokenMon</a></footer>
+    <section class="questions" aria-label="Questions">
+      <details><summary>How do I join?<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6l5 5 5-5"/></svg></summary>
+        <p>Press Join the leaderboard with TokenMon running, or turn on sharing in Settings → Data. Joining can include today. Turning it on in Settings starts with the next full UTC day.</p>
+        <p>TokenMon sends changed totals every hour, or every 30 or 15 minutes if you prefer. To find your ID, open the leaderboard from the app once your usage has been reported.</p>
+        <p>To set a nickname in the app, open Settings → Data, enter one and choose Review, or leave it empty and choose Clear. Your model mix shows only if you turn on Show my model mix. Anyone can link a public nickname to your usage, and nicknames can repeat, so check the ID. Your private key stays in the app.</p>
+      </details>
+      <details><summary>How are ranks and percentiles worked out?<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6l5 5 5-5"/></svg></summary>
+        <p>Each ID with usage in the time frame counts once, and equal values share a rank. Busiest day is an ID’s largest daily total. Active days counts the dates with usage. Every time frame covers whole UTC dates, and those that end today include today so far.</p>
+        <p>Percentile is the share of other IDs with a lower value. It’s worked out before the top 100 are chosen, and a single ID has none.</p>
+        <p>Counts are self-reported. A signature shows which key sent a report. It doesn’t prove usage, productivity or that each ID is a different person.</p>
+      </details>
+    </section>
   </main>
+
+  <footer class="footer">
+    <div class="in">
+      <p>Free and open source under the MIT License.</p>
+      <a href="https://github.com/tokenmonitor/token_monitor">GitHub</a>
+      <a href="https://github.com/tokenmonitor/token_monitor/releases">Releases</a>
+      <a href="https://github.com/tokenmonitor/token_monitor/blob/master/SECURITY.md">Security</a>
+      <a href="https://github.com/tokenmonitor/token_monitor/blob/master/LICENSE">License</a>
+      <a href="/support.html">Support TokenMon</a>
+    </div>
+  </footer>
+
   <dialog id="join-dialog" aria-labelledby="join-title">
-    <div class="steps" aria-label="Step 1 of 3"><i></i><i></i><i></i></div>
-    <button type="button" id="join-close" aria-label="Close">×</button>
-    <svg class="mascot" viewBox="0 0 200 200" width="104" height="104" aria-hidden="true">
-      <path d="M30 100C30 52 60 25 100 25s70 27 70 75v57c0 10-8 18-18 18h-10c-8 0-13-11-42-11s-34 11-42 11H48c-10 0-18-8-18-18Z" fill="currentColor"/>
-      <rect x="46" y="72" width="108" height="56" rx="28" fill="var(--mascot-visor, #fff)"/>
-      <circle cx="78" cy="100" r="12" fill="currentColor"/>
-      <circle cx="122" cy="100" r="12" fill="currentColor"/>
-    </svg>
+    <button type="button" class="icon" id="join-close" aria-label="Close"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15"/></svg></button>
+    <div class="helper"><div>
+      <svg viewBox="28 23 144 154" aria-hidden="true">
+        <path class="bot-body" d="M30 100C30 52 60 25 100 25s70 27 70 75v57c0 10-8 18-18 18h-10c-8 0-13-11-42-11s-34 11-42 11H48c-10 0-18-8-18-18Z"/>
+        <rect class="bot-visor" x="46" y="72" width="108" height="56" rx="28"/>
+        <g class="bot-eyes"><g class="bot-blink"><circle class="bot-eye" cx="78" cy="100" r="12"/><circle class="bot-eye" cx="122" cy="100" r="12"/></g></g>
+      </svg>
+    </div></div>
     <h2 id="join-title">Join the leaderboard</h2>
-    <p id="join-reply" role="status"></p>
-    <ol id="join-steps" hidden>
+    <p class="mid">TokenMon will ask you to confirm. Nothing is shared until you do.</p>
+    <button type="button" id="join-open" class="btn btn--wide">Open TokenMon</button>
+    <p class="small mid" id="join-reply" role="status"></p>
+    <ol id="join-steps" class="small" hidden>
       <li>Open TokenMon <b>Settings → Data</b></li>
       <li>Turn on <b>tokenmon.xyz/leaderboard</b></li>
       <li>Press <b>Send now</b>, then <b>Open</b></li>
     </ol>
-    <button type="button" id="join-open" class="btn btn--primary">Open in TokenMon</button>
-    <a class="btn" href="/#install">Get the app</a>
+    <p class="small">Don’t have it yet? <a class="link" href="/support.html?download=choose">Get the app</a></p>
   </dialog>
 </body>
 </html>

@@ -52,3 +52,13 @@ test("niceMax rounds up to a tidy axis maximum", () => {
   assert.equal(c.niceMax(3e9), 5e9);
   assert.equal(c.niceMax(5e9), 5e9);
 });
+
+test("heightAt meets every value and never overshoots between them", () => {
+  const ys = [40, 90, 90, 10, 0, 120];
+  ys.forEach((y, i) => assert.ok(Math.abs(c.heightAt(ys, i / 5)[0] - y) < 1e-9));
+  for (let k = 0; k < 500; k++) {
+    const x = k / 500, i = Math.floor(x * 5), y = c.heightAt(ys, x)[0];
+    assert.ok(y >= Math.min(ys[i], ys[i + 1]) - 1e-9 && y <= Math.max(ys[i], ys[i + 1]) + 1e-9);
+  }
+  assert.deepEqual(c.heightAt([7], 1), [7, 0]);
+});

@@ -43,13 +43,6 @@
     clear: () => { try { window.localStorage.removeItem(PENDING_KEY); } catch (e) { /* storage may be blocked */ } },
   };
 
-  const nav = $("#nav");
-  if (nav) {
-    const onScroll = () => nav.classList.toggle("is-scrolled", window.scrollY > 8);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-  }
-
   const params = new URLSearchParams(window.location.search);
   if (params.has("thanks") && $("#tipThanks")) {
     const mode = params.get("mode") || store.get();
@@ -64,22 +57,20 @@
     if (donate) $("#tipThanksDownload").href = donate.downloadUrl("choose", mode);
     if (mode === "monthly") {
       $("#tipThanksLede").textContent =
-        "We appreciate your monthly donation. Your Stripe receipt includes a link to manage or cancel it.";
+        "Stripe will email your receipt, with a link to change or cancel.";
     }
-    $("#tipAsk").hidden = true;
+    $("#tipForm").hidden = true;
+    $("#tipSkip").hidden = true;
     $("#tipThanks").hidden = false;
+    $("[data-mascot]").classList.add("is-glad");
     return;
   }
 
-  // Arriving from a Download button: offer to chip in, then continue to the installer chooser.
+  // Arriving from a Download button: keep the chosen system when continuing to the installers.
   const wanted = donate && donate.parsePlatform(params.get("download"));
-  if (params.has("download") && $("#tipSkip")) {
-    if (donate) $("#tipSkipLink").href = donate.downloadUrl(wanted || "choose");
-    $("main").classList.add("tip--download");
-    // The page is already the download step: hide the header Download button so it can't send people elsewhere.
-    const navActions = document.querySelector(".nav__actions");
-    if (navActions) navActions.style.display = "none";
-    $("#tipSkip").hidden = false;
+  if (wanted) {
+    $("#tipSkipLink").href = donate.downloadUrl(wanted);
+    $("#navDownload").href = donate.downloadUrl(wanted);
   }
 
   const form = $("#tipForm");
@@ -92,15 +83,12 @@
   const note = $("#tipNote");
 
   const NOTES = {
-    monthly: "Stripe handles payment. You can manage or cancel monthly donations using the link in your Stripe receipt.",
-    once: "This is a one-time donation. You can change the amount at checkout on Stripe.",
+    monthly: "You pay through Stripe. Your receipt has a link to change or cancel.",
+    once: "You pay through Stripe, and can change the amount at checkout.",
   };
 
   const option = (value, label, checked) => `
-    <label class="tip__option">
-      <input type="radio" name="amount" value="${value}"${checked ? " checked" : ""}>
-      <span>${label}</span>
-    </label>`;
+    <label><input type="radio" name="amount" value="${value}"${checked ? " checked" : ""}>${label}</label>`;
   presets.innerHTML =
     PRESETS.map((n) => option(n, `$${n}`, n === DEFAULT_PRESET)).join("") + option("custom", "Other", false);
 
@@ -109,7 +97,7 @@
   const choice = () => (selected() === "custom" ? "custom" : Number(selected()));
   const amount = () => donate.parseAmount(selected() === "custom" ? customInput.value : selected());
 
-  const showError = (text) => { error.textContent = text; error.hidden = false; };
+  const showError = (text, note = false) => { error.textContent = text; error.classList.toggle("is-note", note); error.hidden = false; };
 
   const render = () => {
     const isCustom = selected() === "custom";
@@ -118,7 +106,7 @@
     note.textContent = NOTES[mode()];
     error.hidden = true;
     if (isCustom && mode() === "monthly" && !MONTHLY_CUSTOM_LINK) {
-      showError("Custom amounts are one-time donations. For monthly donations, select a listed amount.");
+      showError("Other amounts are one-time. To give monthly, choose a listed amount.", true);
       note.textContent = NOTES.once;
       go.textContent = donate.buttonLabel("once", amount());
     }

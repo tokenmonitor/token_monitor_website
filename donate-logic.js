@@ -56,8 +56,8 @@
   }
 
   function buttonLabel(mode, amount) {
-    if (mode === "monthly") return amount === null ? "Support monthly" : "Support monthly (" + formatAmount(amount) + "/mo)";
-    return amount === null ? "Give once" : "Give once (" + formatAmount(amount) + ")";
+    if (amount === null) return mode === "monthly" ? "Give monthly" : "Give once";
+    return "Give " + formatAmount(amount) + (mode === "monthly" ? " a month" : " once");
   }
 
   // Download flow: Download button -> support.html?download=<platform> (ask) -> Stripe -> thanks -> download.html.

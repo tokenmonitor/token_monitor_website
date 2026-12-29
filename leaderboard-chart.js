@@ -81,5 +81,28 @@
     return 10 * p;
   }
 
-  return { fill: fill, totals: totals, monotonePath: monotonePath, niceMax: niceMax };
+  // Rise per step at each evenly spaced value: the slopes monotonePath draws with.
+  function slopes(ys) {
+    var n = ys.length;
+    return ys.map(function (y, i) {
+      if (n < 2) return 0;
+      var before = i > 0 ? y - ys[i - 1] : ys[1] - y;
+      var after = i < n - 1 ? ys[i + 1] - y : before;
+      if (i === 0) return after;
+      return before * after <= 0 ? 0 : 2 / (1 / before + 1 / after);
+    });
+  }
+
+  // The curve's height and rise per step at x, from 0 (first value) to 1 (last).
+  function heightAt(ys, x) {
+    var m = slopes(ys), last = ys.length - 1;
+    if (last < 1) return [ys[0] || 0, 0];
+    var i = Math.max(0, Math.min(last - 1, Math.floor(x * last))), t = x * last - i, q = t * t, c = q * t;
+    return [
+      (2 * c - 3 * q + 1) * ys[i] + (c - 2 * q + t) * m[i] + (3 * q - 2 * c) * ys[i + 1] + (c - q) * m[i + 1],
+      (6 * q - 6 * t) * ys[i] + (3 * q - 4 * t + 1) * m[i] + (6 * t - 6 * q) * ys[i + 1] + (3 * q - 2 * t) * m[i + 1]
+    ];
+  }
+
+  return { slopes: slopes, heightAt: heightAt, fill: fill, totals: totals, monotonePath: monotonePath, niceMax: niceMax };
 });

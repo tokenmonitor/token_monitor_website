@@ -2,10 +2,10 @@
 const metrics = {tokens: "Total tokens", peak: "Busiest day", days: "Active days"};
 const limit = 10;
 const get = id => document.getElementById(id);
-const format = new Intl.NumberFormat("en", {notation:"compact", maximumFractionDigits:2});
+const format = new Intl.NumberFormat("en", {notation:"compact", maximumFractionDigits:1});
 const percent = row => row.participants > 1 ? Math.round(100 * row.below / (row.participants - 1)) : null;
 const ordinal = n => n === null ? "—" : n + (n >= 11 && n <= 13 ? "th" : ["th","st","nd","rd"][n % 10] || "th");
-const compact = row => row.metric === "days" ? row.value + " days" : format.format(Number(row.value));
+const compact = row => row.metric === "days" ? String(row.value) : format.format(Number(row.value));
 const short = id => id.slice(0, 6) + "…" + id.slice(-4);
 const label = row => row.nickname || short(row.id);
 const node = (tag, text, cls) => {
@@ -15,13 +15,20 @@ const node = (tag, text, cls) => {
   return el;
 };
 
+const SVG = "http://www.w3.org/2000/svg";
+const svg = (tag, attrs) => {
+  const el = document.createElementNS(SVG, tag);
+  for (const [k, v] of Object.entries(attrs || {})) el.setAttribute(k, v);
+  return el;
+};
+
+// A mirrored 5 by 5 pattern drawn from the public ID.
 function avatar(id) {
-  const el = node("span", "", "identicon");
-  el.setAttribute("aria-hidden", "true");
-  el.style.color = "hsl(" + parseInt(id.slice(-4),16) % 360 + " 52% 47%)";
-  for (let y=0; y<5; y++) for (const x of [0,1,2,1,0]) {
-    el.append(node(parseInt(id[y * 3 + x],16) % 2 ? "i" : "span"));
-  }
+  const el = svg("svg", {class: "identicon", viewBox: "-1.2 -1.2 7.4 7.4", "aria-hidden": "true"});
+  el.style.setProperty("--hue", parseInt(id.slice(-4),16) % 360);
+  let d = "";
+  for (let y=0; y<5; y++) [0,1,2,1,0].forEach((x, k) => { if (parseInt(id[y * 3 + x],16) % 2) d += "M"+k+" "+y+"h1v1h-1z"; });
+  el.append(svg("path", {d}));
   return el;
 }
 
@@ -50,23 +57,22 @@ function table() {
   get("rows").replaceChildren();
   for (const row of visible) {
     const tr = node("tr");
-    const cell = node("td");
+    const cell = node("th");
+    cell.scope = "row";
     const person = node("div","","person");
     const name = node("span",label(row));
-    if (row.nickname) name.append(node("small",short(row.id)));
+    const notes = [row.id===me && "You", row.nickname && short(row.id)].filter(Boolean);
+    if (notes.length) name.append(node("small",notes.join(" · ")));
     person.append(avatar(row.id),name);
     person.title = row.id;
-    if (row.id===me) {
-      tr.className = "mine";
-      person.append(node("span",sample ? "Demo" : "You","tag"));
-    }
+    if (row.id===me) tr.className = "mine";
     cell.append(person);
     const value = node("td",metric==="days" ? row.value : compact(row));
     value.title = Number(row.value).toLocaleString("en");
-    tr.append(node("td","#"+row.place),cell,value,node("td",ordinal(percent(row))));
+    tr.append(node("td",row.place),cell,value,node("td",ordinal(percent(row))));
     get("rows").append(tr);
   }
-  get("page").textContent = (page*limit+1)+"–"+(page*limit+visible.length)+" of "+rows.length;
+  get("page").textContent = (page*limit+1)+" to "+(page*limit+visible.length)+" of "+rows.length;
   get("back").disabled = page===0;
   get("next").disabled = (page+1)*limit>=rows.length;
   get("find").hidden = !mine(metric);
@@ -76,25 +82,18 @@ function render() {
   const self = mine(metric);
   get("board").hidden = !data.length;
   if (!data.length) return;
-  get("name").textContent = self ? label(self) : data[0].participants+" reporting IDs";
-  get("avatar").replaceChildren(...(self ? [avatar(me)] : []));
-  get("key").textContent = self ? (sample ? "Demo ID " : "")+me : "";
+  get("key").textContent = self ? (sample ? "Your sample ID is " : "Your ID is ")+me : data[0].participants+(data[0].participants===1 ? " ID" : " IDs")+" reported usage";
 
   // Without a personal ID the cards describe everyone who reported.
   const everyone = Chart.totals(series);
   get("metrics").replaceChildren();
   for (const [key,title] of Object.entries(metrics)) {
     const row = mine(key) || {metric:key, value:everyone[key]};
-    const btn = node("button",title,"metric");
+    const btn = node("button",self ? "Your "+title.toLowerCase() : title,"tile");
     btn.type = "button";
     btn.setAttribute("aria-pressed",String(metric===key));
-    const bar = node("span","","meter");
-    const fill = node("i");
-    fill.style.width = (self ? percent(row) ?? 0 : 100)+"%";
-    bar.append(fill);
     btn.append(node("strong",self || series.length ? compact(row) : "—"));
-    if (self) btn.append(node("small","#"+row.place+" of "+row.participants+" · "+(row.participants>1 ? ordinal(percent(row))+" percentile" : "No peers yet")));
-    btn.append(bar);
+    btn.append(node("small",self ? ordinal(row.place)+" of "+row.participants : ""));
     btn.onclick = () => {
       metric=key;
       page=0;
@@ -118,6 +117,7 @@ get("edit").onclick = () => {
   form.hidden = !form.hidden;
   get("edit").setAttribute("aria-expanded",String(!form.hidden));
   get("nickname").value = mine(metric)?.nickname || "";
+  get("reply").textContent = "";
   if (!form.hidden) get("nickname").focus();
 };
 function preview(nickname) {
@@ -152,7 +152,12 @@ async function propose(name) {
     controls.forEach(el => el.disabled = false);
   }
 }
-get("editor").onsubmit = event => { event.preventDefault(); propose(get("nickname").value); };
+get("editor").onsubmit = event => {
+  event.preventDefault();
+  const name = get("nickname").value.trim();
+  if (/^[a-zA-Z0-9_-]{1,24}$/.test(name)) propose(name);
+  else get("reply").textContent = "Use 1 to 24 letters (A–Z), numbers, underscores or hyphens.";
+};
 get("clear").onclick = () => propose("");
 
 const Range = window.TokenMonRange;
@@ -164,36 +169,31 @@ let provider = "claude", modelRows = [];
 const utc = text => new Date(text+"T00:00:00Z");
 const span = r => r ? Math.round((utc(r[1]) - utc(r[0])) / 864e5) + 1 : 7;
 
+const menu = get("period");
+menu.append(...Range.PERIODS.map(([key, title]) => new Option(title, key)));
+
 function periods() {
-  get("periods").replaceChildren();
-  for (const [key, title] of Range.PERIODS) {
-    const btn = node("button", title, "period");
-    btn.type = "button";
-    btn.setAttribute("aria-pressed", String(selection.period===key));
-    btn.onclick = () => {
-      if (key==="custom") {
-        const form = get("custom");
-        form.hidden = false;
-        const today = Range.iso(new Date());
-        const r = Range.range(selection.period, selection.from, selection.to, new Date()) || Range.range("week", "", "", new Date());
-        get("from").max = get("to").max = today;
-        get("from").min = get("to").min = Range.CUSTOM_START;
-        get("from").value ||= r[0] < Range.CUSTOM_START ? Range.CUSTOM_START : r[0];
-        get("to").value ||= r[1];
-        get("from").focus();
-        for (const b of get("periods").children) b.setAttribute("aria-pressed", String(b===btn));
-        return;
-      }
-      choose({period:key, from:"", to:""});
-    };
-    get("periods").append(btn);
-  }
+  menu.value = selection.period;
   get("custom").hidden = selection.period!=="custom";
   if (selection.period==="custom") {
     get("from").value = selection.from;
     get("to").value = selection.to;
   }
 }
+
+menu.onchange = () => {
+  get("invalid").textContent = "";
+  if (menu.value!=="custom") return choose({period:menu.value, from:"", to:""});
+  // Nothing loads until the dates are chosen.
+  const today = Range.iso(new Date());
+  const r = Range.range(selection.period, selection.from, selection.to, new Date()) || Range.range("week", "", "", new Date());
+  get("custom").hidden = false;
+  get("from").max = get("to").max = today;
+  get("from").min = get("to").min = Range.CUSTOM_START;
+  get("from").value ||= r[0] < Range.CUSTOM_START ? Range.CUSTOM_START : r[0];
+  get("to").value ||= r[1];
+  get("from").focus();
+};
 
 function choose(next) {
   selection = next;
@@ -216,14 +216,14 @@ function show(next) {
   for (const b of get("tabs").children) b.setAttribute("aria-pressed", String(b.dataset.tab===tab));
   get("overall").hidden = tab!=="overall";
   get("models").hidden = tab!=="models";
-  if (tab==="overall" && !get("trend").hidden) draw();
+  if (tab==="overall") stand(1);
 }
 
 get("custom").onsubmit = event => {
   event.preventDefault();
   const from = get("from").value, to = get("to").value;
   if (!Range.range("custom", from, to, new Date())) {
-    get("invalid").textContent = "Pick dates from Oct 1, 2026 through today (UTC), with the start on or before the end.";
+    get("invalid").textContent = "Choose dates from October 1, 2026 to today (UTC), with the start first.";
     return;
   }
   get("invalid").textContent = "";
@@ -281,11 +281,10 @@ async function load() {
   if (sample) {
     previewing = true;
     get("range").hidden = false;
-    get("edit").textContent = "Try a nickname";
-    get("propose").textContent = "Preview name";
-    get("explain").textContent = "This sample name stays in the page until you reload. No changes are sent to the app.";
+    get("propose").textContent = "Try this name";
+    get("explain").textContent = "This is a sample. The name stays in this page until you reload, and nothing is sent.";
     data = examples(span(local));
-    trend(sampleDays(local[0], local[1]), local[0], local[1]);
+    trend(sampleDays(local[0], local[1], data), local[0], local[1]);
     me = data[6].id;
     models(...sampleModels(data));
     badge("Preview");
@@ -304,7 +303,7 @@ function notice(text, next) {
   get("notice").hidden = !text;
 }
 function action(title, run) {
-  const button = node("button",title,"btn btn--ghost btn--small");
+  const button = node("button",title,"soft");
   button.type = "button";
   button.onclick = run;
   return button;
@@ -333,14 +332,20 @@ async function community(ticket) {
 
 function track(shares) {
   const el = node("span","","track");
-  for (const [family, share, title] of shares) {
-    const part = node("i","","f-"+family);
+  for (const [color, share, title] of shares) {
+    const part = node("i");
     part.style.width = 100*share+"%";
+    part.style.setProperty("--c", color);
     if (title) part.title = title;
     el.append(part);
   }
   return el;
 }
+
+// Claude models keep Claude's colour wherever they run; the rest take their provider's.
+const PROVIDER_COLOR = {claude: "var(--claude)", cursor: "var(--grok)", opencode: "var(--opencode)", openrouter: "var(--openrouter)"};
+const FAMILY_COLOR = {opus: "var(--opus)", sonnet: "var(--sonnet)", other: "var(--other)"};
+const modelColor = model => PROVIDER_COLOR[Models.family(model)!=="other" ? "claude" : modelRows.find(r => r.model===model)?.provider] || "var(--other)";
 
 function modelBars(id, entries) {
   const top = entries[0]?.tokens || 1;
@@ -348,7 +353,7 @@ function modelBars(id, entries) {
     const li = node("li");
     const value = node("strong",format.format(m.tokens));
     value.title = m.tokens.toLocaleString("en")+" tokens";
-    li.append(node("b",Models.name(m.key)), track([[Models.family(m.key), m.tokens/top]]), value);
+    li.append(node("span",Models.name(m.key)), track([[modelColor(m.key), m.tokens/top]]), value);
     return li;
   }));
 }
@@ -362,23 +367,29 @@ function models(totals, mix, week) {
   get("mix").hidden = !mix || !modelRows.length;
   const members = Models.members(mix || []);
   get("mix-empty").hidden = members.length>0;
-  get("legend").replaceChildren(...(members.length ? Models.FAMILIES.map(([key,title]) => node("li",title,"f-"+key)) : []));
+  get("legend").replaceChildren(...(members.length ? Models.FAMILIES.map(([key,title]) => {
+    const li = node("li",title);
+    li.style.setProperty("--c", FAMILY_COLOR[key]);
+    return li;
+  }) : []));
   get("mix-rows").replaceChildren(...members.map(m => {
     const li = node("li");
     const who = node("span","","person");
-    who.append(avatar(m.id), node("b",label(m)));
+    who.append(avatar(m.id), node("span",label(m)));
     who.title = m.id;
-    li.append(who, track(m.shares.map(s => [s.family, s.share, s.title+" "+Math.round(100*s.share)+"%"])));
+    li.append(who, track(m.shares.map(s => [FAMILY_COLOR[s.family], s.share, s.title+" "+Math.round(100*s.share)+"%"])));
     return li;
   }));
   providers();
 
   get("weekly").hidden = !week?.length;
+  // The API returns its latest week only.
+  if (week?.length) get("week").textContent = "Everyone’s tokens in the week of "+dayLabel.format(utc(week[0].week))+".";
   get("weekly-rows").replaceChildren(...(week || []).map((row, i) => {
     const tr = node("tr");
-    const model = node("td");
-    model.append(node("b",Models.name(row.model)), node("small",Models.PROVIDERS.find(p => p[0]===row.provider)?.[1] || row.provider));
-    tr.append(node("td","#"+(i+1)), node("td",dayLabel.format(utc(row.week))), model, node("td",Number(row.tokens).toLocaleString("en")));
+    const model = node("th",Models.name(row.model));
+    model.scope = "row";
+    tr.append(node("td",i+1), model, node("td",Models.PROVIDERS.find(p => p[0]===row.provider)?.[1] || row.provider), node("td",Number(row.tokens).toLocaleString("en")));
     return tr;
   }));
 }
@@ -387,7 +398,7 @@ function providers() {
   const all = Models.byProvider(modelRows);
   const chosen = all.find(p => p.id===provider) || all[0];
   get("providers").replaceChildren(...all.map(p => {
-    const btn = node("button",p.title,"provider p-"+p.id);
+    const btn = node("button",p.title,"tile");
     btn.type = "button";
     btn.setAttribute("aria-pressed", String(p===chosen));
     btn.append(node("strong",format.format(p.tokens)));
@@ -405,7 +416,7 @@ function providers() {
 
 // Model totals, mixes and one week that agree with the sample standings.
 function sampleModels(standings) {
-  const ids = ["claude-sonnet-5-5","claude-opus-5-5","claude-haiku-5-5","composer"];
+  const ids = ["claude-sonnet-5-6","claude-opus-5-6","claude-haiku-5-5","composer"];
   const users = standings.filter(r=>r.metric==="tokens");
   const total = users.reduce((n,r)=>n+Number(r.value),0);
   const totals = [["claude",ids[0],.48],["claude",ids[1],.39],["claude",ids[2],.05],["cursor",ids[3],.08]]
@@ -419,14 +430,9 @@ function sampleModels(standings) {
 }
 
 const Chart = window.TokenMonChart;
-const SVG = "http://www.w3.org/2000/svg";
 const dayLabel = new Intl.DateTimeFormat("en",{month:"short",day:"numeric",timeZone:"UTC"});
+const weekday = new Intl.DateTimeFormat("en",{weekday:"long",month:"short",day:"numeric",timeZone:"UTC"});
 let series = [];
-const svg = (tag, attrs) => {
-  const el = document.createElementNS(SVG, tag);
-  for (const [k, v] of Object.entries(attrs || {})) el.setAttribute(k, v);
-  return el;
-};
 
 // Community totals for the chart. A failure only hides the chart.
 async function daily(from, to, ticket) {
@@ -445,25 +451,26 @@ async function daily(from, to, ticket) {
   }
 }
 
-// Deterministic sample curve: a weekly rhythm with a slow rise.
-function sampleDays(from, to) {
+// Deterministic sample curve: a weekly rhythm with a slow rise, adding up to the sample standings.
+function sampleDays(from, to, standings) {
   const start = from < Range.CUSTOM_START ? Range.CUSTOM_START : from;
-  const rows = [];
-  for (let t = utc(start).getTime(), i = 0; t <= utc(to).getTime(); t += 864e5, i++) {
-    const weekday = new Date(t).getUTCDay();
-    const tokens = Math.round(4.2e9 * (1 + i / 120) * (weekday % 6 ? 1 : 0.62) * (1 + 0.18 * Math.sin(i / 2.7)));
-    rows.push({day: new Date(t).toISOString().slice(0, 10), tokens: String(tokens), ids: 24 + (i * 7) % 9});
+  const total = standings.filter(r=>r.metric==="tokens").reduce((n,r)=>n+Number(r.value),0);
+  const days = [];
+  for (let t = utc(start).getTime(); t <= utc(to).getTime(); t += 864e5) {
+    const i = Math.round((t - utc(Range.CUSTOM_START)) / 864e5);
+    days.push({t, i, weight: (1 + i / 120) * (new Date(t).getUTCDay() % 6 ? 1 : 0.62) * (1 + 0.18 * Math.sin(i / 2.7))});
   }
-  return rows;
+  const sum = days.reduce((n,d)=>n+d.weight,0);
+  return days.map(d => ({day: Range.iso(new Date(d.t)), tokens: String(Math.round(total * d.weight / sum)), ids: 24 + (d.i * 7) % 9}));
 }
 
 function trend(rows, from, to) {
   series = Chart.fill(rows, from, to, selection.period==="all");
   const total = Chart.totals(series).tokens;
   get("trend").hidden = false;
-  get("trend-total").textContent = format.format(total);
+  get("trend-total").textContent = format.format(total)+" tokens";
   get("trend-total").title = total.toLocaleString("en")+" tokens";
-  get("trend-rows").replaceChildren(...series.map(r => {
+  get("trend-rows").replaceChildren(...series.slice().reverse().map(r => {
     const tr = node("tr");
     tr.append(node("td", fmt.format(utc(r.day))), node("td", r.tokens.toLocaleString("en")), node("td", String(r.ids)));
     return tr;
@@ -471,69 +478,79 @@ function trend(rows, from, to) {
   draw();
 }
 
+// The curve is drawn in a 1000 by 200 box that stretches to the card's width.
+const TALL = 200;
+let heights = [], pointed = -1, stood = 1, ride = 0;
+
 function draw() {
-  const box = get("chart");
-  box.replaceChildren();
-  box.hidden = series.length < 2 || !series.some(r => r.tokens);
-  if (box.hidden) return;
-  const W = Math.max(280, box.clientWidth), H = 200, L = 46, R = 10, T = 12, B = 26;
+  cancelAnimationFrame(ride);
+  pointed = -1;
+  const n = series.length, busy = series.some(r => r.tokens);
+  heights = [];
+  get("chart").hidden = n < 2 || !busy;
+  describe();
+  if (get("chart").hidden) return;
   const max = Chart.niceMax(Math.max(...series.map(r => r.tokens)));
-  const n = series.length;
-  const x = i => L + (W - L - R) * i / (n - 1);
-  const y = v => T + (H - T - B) * (1 - v / max);
-  const root = svg("svg", {viewBox: "0 0 "+W+" "+H, role: "img", "aria-label": "Community tokens per UTC day, "+dayLabel.format(utc(series[0].day))+" to "+dayLabel.format(utc(series[n-1].day))+". The table below lists every value."});
-  const defs = svg("defs");
-  const grad = svg("linearGradient", {id: "trend-fill", x1: 0, y1: 0, x2: 0, y2: 1});
-  grad.append(svg("stop", {offset: "0%", "stop-color": "var(--trend)", "stop-opacity": .26}), svg("stop", {offset: "100%", "stop-color": "var(--trend)", "stop-opacity": 0}));
-  defs.append(grad);
-  root.append(defs);
-  for (const v of [0, max / 2, max]) {
-    root.append(svg("line", {class: "grid", x1: L, x2: W - R, y1: y(v), y2: y(v)}));
-    const label = svg("text", {class: "axis", x: L - 8, y: y(v) + 4, "text-anchor": "end"});
-    label.textContent = format.format(v);
-    root.append(label);
-  }
-  // A date label needs about 60px; narrow charts keep the ends and the middle.
-  const ticks = n * 60 <= W ? series.map((_, i) => i) : [0, Math.round((n - 1) / 2), n - 1];
-  for (const i of ticks) {
-    const label = svg("text", {class: "axis", x: x(i), y: H - 6, "text-anchor": i === 0 ? "start" : i === n - 1 ? "end" : "middle"});
-    label.textContent = dayLabel.format(utc(series[i].day));
-    root.append(label);
-  }
-  const line = Chart.monotonePath(series.map((r, i) => [x(i), y(r.tokens)]));
-  root.append(svg("path", {class: "area", d: line+"L"+x(n - 1)+","+y(0)+"L"+x(0)+","+y(0)+"Z"}));
-  root.append(svg("path", {class: "line", d: line}));
-  const cross = svg("line", {class: "cross", y1: T, y2: y(0), visibility: "hidden"});
-  const dot = svg("circle", {class: "dot", r: 4.5, visibility: "hidden"});
-  root.append(cross, dot);
-  const tip = node("div", "");
-  tip.id = "tip";
-  tip.hidden = true;
-  const show = event => {
-    const rect = root.getBoundingClientRect();
-    const px = (event.clientX - rect.left) * W / rect.width;
-    const i = Math.max(0, Math.min(n - 1, Math.round((px - L) / (W - L - R) * (n - 1))));
-    const r = series[i];
-    for (const [el, k, v] of [[cross, "x1", x(i)], [cross, "x2", x(i)], [dot, "cx", x(i)], [dot, "cy", y(r.tokens)]]) el.setAttribute(k, v);
-    cross.setAttribute("visibility", "visible");
-    dot.setAttribute("visibility", "visible");
-    tip.replaceChildren(node("strong", format.format(r.tokens)+" tokens"), node("span", fmt.format(utc(r.day))+" · "+r.ids+" IDs"));
-    tip.hidden = false;
-    const left = x(i) * rect.width / W;
-    tip.style.left = Math.max(70, Math.min(rect.width - 70, left))+"px";
-    tip.style.top = Math.max(0, y(r.tokens) * rect.height / H - 58)+"px";
-  };
-  root.addEventListener("pointermove", show);
-  root.addEventListener("pointerdown", show);
-  root.addEventListener("pointerleave", () => {
-    cross.setAttribute("visibility", "hidden");
-    dot.setAttribute("visibility", "hidden");
-    tip.hidden = true;
-  });
-  box.append(root, tip);
+  heights = series.map(r => r.tokens / max * TALL);
+  const line = Chart.monotonePath(heights.map((h, i) => [i / (n - 1) * 1000, TALL - h]));
+  get("line").setAttribute("d", line);
+  get("area").setAttribute("d", line+"L1000,"+TALL+"L0,"+TALL+"Z");
+  get("ticks").replaceChildren(...[0, max / 2, max].map(v => {
+    const tick = node("span", format.format(v));
+    tick.style.bottom = v / max * TALL+"px";
+    return tick;
+  }));
+  // Name every day of a week or less; otherwise the ends and the middle. Phones show only those three.
+  const middle = Math.round((n - 1) / 2);
+  const named = n <= 7 ? series.map((_, i) => i) : [0, middle, n - 1];
+  get("chart-days").replaceChildren(...named.map(i => node("span", dayLabel.format(utc(series[i].day)), [0, middle, n - 1].includes(i) ? "" : "extra")));
+  stand(1);
 }
 
-let resizing = 0;
+function describe() {
+  const n = series.length, busiest = series.reduce((a, b) => b.tokens > a.tokens ? b : a, series[0]);
+  if (!busiest?.tokens) return get("trend-day").replaceChildren();
+  const one = n===1 ? series[0] : series[pointed];
+  get("trend-day").replaceChildren(
+    node("b", one ? weekday.format(utc(one.day)) : "Busiest on "+weekday.format(utc(busiest.day))+"."),
+    " "+(one ? format.format(one.tokens)+" tokens from "+one.ids+(one.ids===1 ? " ID" : " IDs") : "Point at a day to see its total.")
+  );
+}
+
+// The character stands on the curve at x, from 0 (first day) to 1 (last), and leans with it.
+const surfer = get("surfer");
+function stand(x) {
+  if (heights.length < 2) return;
+  const [y, rise] = Chart.heightAt(heights, x);
+  stood = x;
+  surfer.style.left = 100*x+"%";
+  surfer.style.bottom = y+1+"px";
+  const lean = -Math.atan2(rise * (heights.length - 1), get("plot").clientWidth || 1) * 180 / Math.PI;
+  surfer.firstElementChild.style.transform = "rotate("+lean * 0.9+"deg)";
+}
+function slide(to) {
+  cancelAnimationFrame(ride);
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return stand(to);
+  const from = stood, start = performance.now(), ms = 260 + 620 * Math.abs(to - from);
+  const step = now => {
+    const t = Math.min(1, Math.max(0, (now - start) / ms));
+    stand(from + (to - from) * (1 - (1 - t) ** 3));
+    if (t < 1) ride = requestAnimationFrame(step);
+  };
+  ride = requestAnimationFrame(step);
+}
+const surf = event => {
+  const rect = get("plot").getBoundingClientRect(), last = series.length - 1;
+  const i = Math.max(0, Math.min(last, Math.round((event.clientX - rect.left) / rect.width * last)));
+  if (i===pointed) return;
+  pointed = i;
+  describe();
+  slide(i / last);
+};
+get("plot").addEventListener("pointermove", surf);
+get("plot").addEventListener("pointerdown", surf);
+get("plot").addEventListener("pointerleave", () => { pointed = -1; describe(); slide(1); });
+
 for (const b of get("tabs").children) b.onclick = () => { show(b.dataset.tab); address(); };
 get("all-models").onclick = () => { show("models"); address(); scrollTo({top:0}); };
 
@@ -564,10 +581,7 @@ get("join-open").onclick = async () => {
   }
 };
 
-addEventListener("resize", () => {
-  cancelAnimationFrame(resizing);
-  resizing = requestAnimationFrame(() => { if (!get("trend").hidden) draw(); });
-});
+addEventListener("resize", () => stand(stood));
 
 function init() {
   const fragment = new URLSearchParams(location.hash.slice(1));

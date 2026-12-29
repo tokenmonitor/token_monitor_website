@@ -47,7 +47,7 @@
         const asset = release.assets.find(a => a && typeof a.name === "string" &&
           a.name.toLowerCase() === file.name.toLowerCase() &&
           typeof a.browser_download_url === "string" && a.browser_download_url.startsWith("https://github.com/tokenmonitor/token_monitor/releases/download/"));
-        if (asset) choices.push({ ...file, name: asset.name, url: asset.browser_download_url, version, tag: release.tag_name });
+        if (asset) choices.push({ ...file, name: asset.name, url: asset.browser_download_url, size: asset.size, version, tag: release.tag_name });
       }
       if (choices.length) return choices;
     }
