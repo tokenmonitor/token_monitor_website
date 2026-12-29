@@ -100,8 +100,7 @@
   const pctLabel = (p) => `${Math.max(0, Math.round(p))}%`;
 
   // Daily Budget: first bar = first day of the provider window, exactly 7 bars.
-  // Usage: past/today = spent; days ahead = empty 0%.
-  // Forecast: same past bars; days ahead = pour-over last-day-first (app common.rs).
+  // Usage pours overspend into the days ahead; Forecast marks each day ahead as covered or not.
   const budgetCard = ({ id, first, values, used, daily = weekly, accent, groupLabel = "", laterDays = 0 }) => {
     const offset = offsets.get(id) || 0;
     const current = offset === 0;
@@ -131,16 +130,24 @@
     const usedFrac = headroom <= 0 ? 1 : todaySpent / daily;
     const tone = usedFrac >= 1 ? "risk" : usedFrac >= 0.8 ? "warning" : "good";
 
-    // Pour overspend into later_days of a monthly page first, then last bar backwards.
+    // Usage: earlier overspend pours into the days ahead, last day first. It assumes today
+    // uses at least its full allowance.
     if (current) {
-      let left = Math.max(0, overflow - daily * laterDays);
-      for (let i = days.length - 1; i >= 0; i--) {
-        if (!days[i].future) break;
-        const eaten = Math.min(daily, left);
-        left -= eaten;
-        days[i].eaten = eaten;
+      const now = days.find((x) => x.isToday);
+      const unspent = now ? Math.max(0, daily - now.spent) : 0;
+      let left = Math.max(0, unspent - headroom - daily * laterDays);
+      for (let i = days.length - 1; i >= 0 && days[i].future; i--) {
+        days[i].eaten = Math.min(daily, left);
+        left -= days[i].eaten;
       }
     }
+    // Forecast: does the pool last through each day ahead at the average daily use so far?
+    const rate = used / Math.max(1, Math.round(earned / daily));
+    const covers = (d) => used + rate * dayIndex(today, d) <= 100 + 1e-9;
+    const MARK = {
+      good: '<path d="M3 8.5 L6.5 12 L13 4.5"/>',
+      risk: '<path d="M4 4 L12 12 M12 4 L4 12"/>',
+    };
 
     const stems = days.map((day, i) => {
       let fill = 0;
@@ -156,23 +163,23 @@
         fill = day.spent > 0.05 ? Math.min(68, Math.max(6, 68 * frac)) : 0;
         label = pctLabel(day.spent);
       } else if (view === "usage") {
-        opacity = 0.5;
-        label = "0%";
-      } else {
-        // Forecast: label = eaten % (used by earlier days); fill height unchanged.
         const free = Math.max(0, daily - day.eaten);
-        fill = day.eaten > 0.05 ? Math.min(68, Math.max(6, 68 * day.eaten / daily)) : 0;
-        fillColor = free <= 0.05 ? "var(--risk)" : "var(--warning)";
+        const touched = day.eaten > 0.05;
+        fill = touched ? Math.min(68, Math.max(6, 68 * day.eaten / daily)) : 0;
+        labelTone = free <= 0.05 ? "risk" : touched ? "warning" : "good";
+        fillColor = `var(--${labelTone})`;
         label = pctLabel(day.eaten);
-        if (day.eaten <= 0.05) {
-          opacity = 0.5;
-          tip = `Full ${pctLabel(daily)} allowance free`;
-        } else {
-          opacity = 0.9;
-          labelTone = free <= 0.05 ? "risk" : "warning";
-          tip = `${pctLabel(day.eaten)} used by earlier days · ${pctLabel(free)} left`;
-        }
+        opacity = 0.9;
+        tip = touched ? `${day.eaten.toFixed(1)}% used by earlier days · ${free.toFixed(1)}% left` : `Full ${daily.toFixed(1)}% allowance free`;
         forecastFill = fill > 0;
+      } else {
+        labelTone = covers(day.d) ? "good" : "risk";
+        fill = 68;
+        fillColor = `var(--${labelTone})`;
+        opacity = 0.9;
+        tip = `${labelTone === "good" ? "On track" : "At risk"} · ≈${rate.toFixed(1)}% / 24h`;
+        label = `<svg width="10" height="10" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="${labelTone === "good" ? "On track" : "At risk"}">${MARK[labelTone]}</svg>`;
+        forecastFill = true;
       }
       const fillStyle = forecastFill
         ? `--c:color-mix(in srgb, ${fillColor} 27%, var(--mac-card));--h:${fill}px;--i:${i * 45}ms`
@@ -181,7 +188,7 @@
       const tipAttr = tip ? ` title="${tip}"` : "";
       return `<div class="tm-stem${futureClass}${day.isToday ? " is-today" : ""}" data-day="${day.future ? (view === "forecast" ? "forecast" : "usage-future") : "usage"}"${tipAttr}>
         <div class="tm-stem__track">${fill ? `<i style="${fillStyle}"></i>` : ""}</div>
-        <div class="tm-stem__labels" style="opacity:${opacity}"><span class="tm-stem__pct">${label}</span><span>${WD[day.d.getDay()].slice(0, 2)}</span></div>
+        <div class="tm-stem__labels" style="opacity:${opacity}"><span class="tm-stem__pct" style="min-height:12px;display:grid;place-items:center${labelTone ? `;color:var(--${labelTone})` : ""}">${label}</span><span>${WD[day.d.getDay()].slice(0, 2)}</span></div>
       </div>`;
     }).join("");
 
@@ -189,8 +196,8 @@
     return `<div class="tm-card" data-budget="${id}">
       <div class="tm-section-row">${section("Daily Budget")}<span class="tm-digit">${daily.toFixed(1)}%</span><span class="tm-spacer"></span>
         <div class="tm-mode" role="group" aria-label="Budget view">
-          <button type="button" data-view="usage" aria-pressed="${view === "usage"}" title="What was used each day; days ahead stay empty">Usage</button>
-          <button type="button" data-view="forecast" aria-pressed="${view === "forecast"}" ${current ? "" : "disabled"} title="${current ? "How much of each day ahead is already used up" : "Forecast applies to the current window"}">Forecast</button>
+          <button type="button" data-view="usage" aria-pressed="${view === "usage"}" title="What was used, and how much of each day ahead that has already taken">Usage</button>
+          <button type="button" data-view="forecast" aria-pressed="${view === "forecast"}" ${current ? "" : "disabled"} title="${current ? "Whether your current pace covers each day ahead" : "Forecast applies to the current window"}">Forecast</button>
         </div>
       </div>
       ${subtitle}
@@ -218,13 +225,10 @@
     { name: "Grok Bot", pct: 33, color: POOL.bot, items: [["You", "17%", "rgb(77 89 115)"], ["Routines", "11%", "rgb(102 143 209)"], ["Bot to Bot", "5%", "rgb(107 173 179)"]] },
     { name: "Grok Build", pct: 19, color: POOL.build, items: [["", "9.4M tokens", POOL.build], ["", "$7.20 this month", POOL.build]] },
   ];
-  const grokStats = [["Monthly spend", "$38.60"], ["Total tokens", "52M"], ["Input tokens", "1.8M"], ["Output tokens", "610K"]];
-
   const claudeReset = at(addDays(today, 4), 1);
   const claude = {
     five: 30, week: 60, values: [21, 19, 20], first: addDays(today, -2),
     stats: [["Tokens this month", "148M"], ["Spend this month", "$96.40"], ["Total tokens", "2.0B"], ["Total spend", "$1,234.00"]],
-    models: [["Opus 5.6", 61.2], ["Sonnet 5.6", 29.1], ["Haiku 5.5", 6.1]],
     split: [["Opus", 38, "rgb(217 120 87)"], ["Sonnet", 18, "rgb(234 181 163)"], ["Haiku", 4, "rgb(141 78 57)"]],
   };
 
@@ -232,20 +236,13 @@
 
   const gemini = [
     { id: "gemini", name: "Gemini Models", five: 0, week: 22, values: [9, 8, 5], first: addDays(today, -2), reset: at(addDays(today, 4), 10), models: "Gemini 4 Argon, Gemini 4 Carbon" },
-    { id: "gemini-shared", name: "Claude and GPT models", five: 10, week: 61, values: [24, 21, 16], first: addDays(today, -2), reset: at(addDays(today, 4), 10), models: "Claude Opus 5.6, Claude Sonnet 5.6" },
   ];
 
   // OpenCode Go limits: $12 per 5 hours, $30 per week, $60 per month.
   const opencode = {
     five: 15, week: 24, month: 12, values: [4, 3, 2, 3], first: addDays(today, -3),
     weekReset: at(addDays(today, 3), 9), monthReset: at(addDays(today, 27), 9),
-    stats: [["Monthly spend", "$7.20"], ["Total tokens", "21M"], ["Input tokens", "1.1M"], ["Output tokens", "240K"]],
-    models: [["GLM-5.1", 3.9], ["Kimi K2.5", 2.2], ["MiniMax M2.5", 1.1]],
   };
-
-  // Tokens by hour, 6am to 10pm: [Grok, Claude, OpenCode Go].
-  const HOURS = [[0, 0, 0], [0, 0, 0], [1, 0, 0], [5, 2, 0], [7, 4, 1], [3, 3, 2], [2, 6, 0], [6, 5, 1], [9, 3, 0], [4, 7, 2], [2, 4, 1], [1, 2, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]];
-  const HOUR_SERIES = [["Grok", C.grok], ["Claude", C.claude], ["Go", C.opencode]];
 
   /* ---------- Panel parts ---------- */
   const poolCard = (color) => card(`
@@ -267,19 +264,10 @@
       <div class="tm-group__head tm-body">${dot(s.color)}<b>${s.name}</b><span class="tm-spacer"></span><span class="tm-digit">${s.pct}%</span></div>
       <div class="tm-group__items">${s.items.map(([n, v, c]) => `<span class="tm-cat">${dot(c)}${n ? `${n} ${v}` : v}</span>`).join("")}</div>
     </div>`).join("")}`);
-  const modelRows = (models, most, color, logo) => models.map(([name, usd]) => `<div class="tm-track">
-      <div class="tm-track__row"><span class="tm-hlabel">${logo ? img(logo) : ""}<span class="tm-digit">${name}</span></span><span class="tm-digit">$${usd.toFixed(2)}</span></div>
-      ${bar(usd * 100 / most, color)}
-    </div>`).join("");
   const statGrid = (stats, note = "") => `<div class="tm-card tm-stats">
     ${stats.map(([l, v]) => `<div class="tm-stat">${section(l)}<b class="tm-digit">${v}</b></div>`).join("")}
     ${note ? `<div class="tm-stats__note tm-reset">${note}</div>` : ""}
   </div>`;
-  const inLabel = (d) => {
-    const minutes = Math.max(0, Math.round((d - new Date()) / 60000));
-    const days = Math.floor(minutes / 1440);
-    return days ? `in ${days}d ${Math.floor(minutes / 60) % 24}h` : `in ${Math.floor(minutes / 60)}h ${minutes % 60}m`;
-  };
   const overviewCard = (provider, title, window, pct, body, signsOut = true) => card(`
     <div class="tm-hrow">
       <span class="tm-hlabel">${img(LOGO[provider])}<span class="tm-title">${title}</span></span>
@@ -289,32 +277,6 @@
     </div>
     ${body}
     ${signsOut ? signOut() : ""}`);
-  const usageToday = () => {
-    const max = Math.max(...HOURS.map((parts) => parts.reduce((a, b) => a + b)));
-    const axis = { 0: "6", 3: "9", 6: "12", 9: "3", 12: "6", 16: "10" };
-    return card(`
-      ${section("Usage Today")}
-      <div class="tm-hours">${HOURS.map((parts, i) => {
-        const total = parts.reduce((a, b) => a + b);
-        return `<div class="tm-hours__col">
-        <div class="tm-hours__stem">${total ? `<div style="height:${(total * 100 / max).toFixed(1)}%">${parts.map((v, k) => `<i style="--c:${HOUR_SERIES[k][1]};flex:${v}"></i>`).join("")}</div>` : "<span></span>"}</div>
-        <small>${axis[i] ?? ""}</small>
-      </div>`;
-      }).join("")}</div>
-      <div class="tm-cats">${HOUR_SERIES.map(([name, c]) => `<span class="tm-cat tm-caption">${dot(c)}${name}</span>`).join("")}</div>`);
-  };
-  const topProviders = () => card(`
-    ${sectionRow("Top Providers This Month", "by spend")}
-    ${[["claude", "Claude", "~$96.40", 100, C.claude], ["grok", "Grok", "$38.60", 40, C.grok], ["opencode", "OpenCode", "~$7.20", 7, C.opencode]].map(([id, name, usd, w, c]) => `<div class="tm-track">
-      <div class="tm-track__row"><span class="tm-hlabel">${img(LOGO[id])}<span class="tm-digit">${name}</span></span><span class="tm-digit">${usd}</span></div>
-      ${bar(w, c)}
-    </div>`).join("")}`);
-  const nextResets = () => card(`
-    ${section("Next Resets")}
-    ${[["claude", "Claude", "5-Hour Window", nextHour(3)], ["grok", "Grok", "Weekly", pool.reset], ["claude", "Claude", "Weekly", claudeReset], ["chatgpt", "ChatGPT", "Weekly", chatgpt.reset], ["opencode", "OpenCode", "Weekly", opencode.weekReset]]
-      .sort((a, b) => a[3] - b[3])
-      .map(([id, name, win, when]) => `<div class="tm-hrow"><span class="tm-hlabel">${img(LOGO[id])}<span class="tm-digit">${name}</span></span><span class="tm-caption">${win}</span><span class="tm-spacer"></span><span class="tm-digit">${inLabel(when)}</span></div>`).join("")}`);
-
   /* ---------- Panels ---------- */
   const PANELS = {
     all: () => `
@@ -329,14 +291,7 @@
       ${overviewCard("grok", "Grok", "Weekly", pool.used, `
         ${seg(shares.map((s) => [s.name, s.pct, s.color]), 100)}
         ${chips(shares.map((s) => [s.name, s.pct, s.color]))}
-        <div class="tm-reset">${resetCaption(pool.reset)}</div>`)}
-      ${overviewCard("gemini", "Gemini", "Weekly", null, gemini.map((g) => `${track(g.name, g.week, C.gemini, resetCaption(g.reset))}`).join(""), false)}
-      ${overviewCard("opencode", "OpenCode", "Monthly", opencode.month, `
-        ${bar(opencode.month, PURPLE)}
-        <div class="tm-reset">${resetCaption(opencode.monthReset)}</div>`)}
-      ${usageToday()}
-      ${topProviders()}
-      ${nextResets()}`,
+        <div class="tm-reset">${resetCaption(pool.reset)}</div>`)}`,
 
     claude: () => `
       ${header("claude", "Claude")}
@@ -345,8 +300,6 @@
         ${track("Weekly", claude.week, C.claude, resetCaption(claudeReset))}`)}
       ${budgetCard({ id: "claude", first: claude.first, values: claude.values, used: claude.week, accent: C.claude })}
       ${statGrid(claude.stats, "This PC")}
-      ${card(`${sectionRow("Models This Month", "")}
-        ${modelRows(claude.models, claude.models[0][1], C.claude, LOGO.claude)}`)}
       ${signOut(2)}`,
 
     chatgpt: () => `
@@ -361,7 +314,6 @@
       ${poolCard(C.grok)}
       ${groupedBreakdown()}
       ${poolBudget("grok", C.grok)}
-      ${statGrid(grokStats)}
       ${signOut()}`,
 
     grokbot: () => `
@@ -386,9 +338,6 @@
         ${track("Weekly", opencode.week, PURPLE, resetCaption(opencode.weekReset))}
         ${track("Monthly", opencode.month, PURPLE, resetCaption(opencode.monthReset))}`)}
       ${budgetCard({ id: "opencode", first: opencode.first, values: opencode.values, used: opencode.month, daily: 100 / 30, laterDays: 23, accent: C.opencode })}
-      ${card(`${section("Top Models by Spend")}
-        ${modelRows(opencode.models, 7.2, C.opencode)}`)}
-      ${statGrid(opencode.stats, "This PC")}
       ${signOut()}`,
   };
 
@@ -469,9 +418,21 @@
   });
 
   /* ---------- Fit the 420pt panel into narrow screens ---------- */
+  // The stage grows to fit the tallest tab, so the bottom of the drop-down always shows.
+  let tallest = 0;
+  const measure = () => {
+    const keep = content.innerHTML;
+    panel.style.maxHeight = "none";
+    tallest = Math.max(...Object.keys(PANELS).map((id) => { content.innerHTML = PANELS[id](); return panel.offsetHeight; }));
+    if (window.innerWidth <= 560) tallest -= 24;
+    content.innerHTML = keep;
+  };
+  measure();
   const fit = () => {
-    const avail = desk.clientWidth - 22;
-    panel.style.setProperty("--panel-scale", String(Math.min(1, avail / 420, (desk.clientHeight - 40) / 584)));
+    const scale = Math.min(1, (desk.clientWidth - 22) / 420);
+    const tall = tallest + (window.innerWidth <= 560 ? 24 : 0);
+    panel.style.setProperty("--panel-scale", String(scale));
+    desk.style.height = `${Math.round(30 + tall * scale + 16)}px`;
   };
   fit();
   window.addEventListener("resize", fit);

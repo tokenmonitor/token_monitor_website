@@ -49,10 +49,10 @@ test("invalid custom amount is rejected; missing tip link is unavailable", () =>
 });
 
 test("buttonLabel reflects mode and amount", () => {
-  assert.equal(d.buttonLabel("monthly", 10), "Support monthly ($10/mo)");
-  assert.equal(d.buttonLabel("once", 10), "Give once ($10)");
-  assert.equal(d.buttonLabel("once", 12.5), "Give once ($12.50)");
-  assert.equal(d.buttonLabel("monthly", null), "Support monthly");
+  assert.equal(d.buttonLabel("monthly", 10), "Give $10 a month");
+  assert.equal(d.buttonLabel("once", 10), "Give $10 once");
+  assert.equal(d.buttonLabel("once", 12.5), "Give $12.50 once");
+  assert.equal(d.buttonLabel("monthly", null), "Give monthly");
   assert.equal(d.buttonLabel("once", null), "Give once");
 });
 

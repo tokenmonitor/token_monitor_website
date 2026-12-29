@@ -4,103 +4,103 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Download TokenMon</title>
-  <script src="donate-logic.js?v=20261216"></script>
+  <script src="donate-logic.js?v=20261229"></script>
   <script>
     const supportPage = window.TokenMonDonate.supportUrl(new URLSearchParams(location.search));
     if (supportPage) location.replace(supportPage);
   </script>
   <meta name="description" content="Choose a TokenMon installer or archive for macOS, Windows or Linux.">
   <meta name="theme-color" content="#f7f6f3" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#0d0d10" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#0f0f12" media="(prefers-color-scheme: dark)">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="assets/app-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261217">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css?v=20261229">
+  <script src="theme.js?v=20261229"></script>
 </head>
 <body>
-  <div class="aurora" aria-hidden="true"><span></span><span></span><span></span></div>
-  <div class="grain" aria-hidden="true"></div>
-
-  <header class="nav" id="nav">
-    <div class="nav__inner">
-      <a class="brand" href="index.html" aria-label="TokenMon home">
-        <svg class="brand__mark" viewBox="0 0 200 200" aria-hidden="true"><use href="#mascot"/></svg>
-        <span>TokenMon</span>
-      </a>
-      <div class="nav__actions">
-        <a class="btn btn--small btn--primary" href="support.html">Support TokenMon</a>
-      </div>
-    </div>
+  <header class="nav in" id="nav">
+    <a class="brand" href="index.html" aria-label="TokenMon home">TokenMon</a>
+    <a class="opt" href="index.html#features">How it works</a>
+    <a class="opt" href="index.html#privacy">Privacy</a>
+    <a class="opt" href="/leaderboard">Leaderboard</a>
+    <a class="opt" href="https://github.com/tokenmonitor/token_monitor">GitHub</a>
+    <button class="icon" type="button" aria-label="Switch between light and dark" data-theme-toggle hidden><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M10 2a8 8 0 0 1 0 16Z" fill="currentColor"/></svg></button>
+    <a class="btn" href="support.html">Support TokenMon</a>
   </header>
 
-  <main class="tip container downloads">
-    <img src="assets/app-icon.png" alt="" width="96" height="96" class="tip__icon">
-
-    <section class="dl" id="dl">
-      <h1 id="dlTitle">Download TokenMon</h1>
-      <nav class="dl__platforms" aria-label="Operating system">
-        <a href="?platform=mac&amp;via=support" data-os="mac">macOS</a>
-        <a href="?platform=windows&amp;via=support" data-os="windows">Windows</a>
-        <a href="?platform=linux&amp;via=support" data-os="linux">Linux</a>
-      </nav>
-      <p id="dlStatus" role="status">Choose your operating system to see available downloads.</p>
-      <noscript><a href="https://github.com/tokenmonitor/token_monitor/releases">Download from GitHub Releases</a></noscript>
-
-      <div class="dl__card" id="dlCard" hidden>
-        <label class="dl__cpu" id="dlCpu" hidden>Processor
-          <select id="dlArch" aria-describedby="dlHint">
-            <option value="x86_64">Intel / AMD (x86_64)</option>
-            <option value="aarch64">ARM64 (aarch64)</option>
-          </select>
-        </label>
-        <fieldset class="dl__formats">
-          <legend class="label">Choose a package</legend>
-          <div id="dlOptions"></div>
-        </fieldset>
-        <p class="dl__file" id="dlFile" aria-live="polite"></p>
-        <a class="btn btn--primary" id="dlLink" aria-describedby="dlFile">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>
-          <span id="dlAction">Download</span>
-        </a>
-        <p class="dl__hint" id="dlHint"></p>
+  <main class="page in">
+    <div class="duo">
+      <div class="lead">
+        <div>
+          <h1 id="dlTitle">Download TokenMon</h1>
+          <p class="lede" id="dlStatus" role="status">Choose your system to see its downloads. Free and open source.</p>
+          <noscript><p class="lede"><a href="https://github.com/tokenmonitor/token_monitor/releases">Download from GitHub Releases</a></p></noscript>
+        </div>
+        <ol class="steps">
+          <li><b>Open TokenMon</b><p id="dlWhere">Look for it in your menu bar or system tray.</p></li>
+          <li><b>Sign in to a provider</b><p>Pick one and follow its sign-in steps.</p></li>
+          <li><b>See if your tokens last the week</b><p>Your usage appears after the first refresh.</p></li>
+        </ol>
       </div>
 
-      <div class="dl__fallback" id="dlFallback" hidden>
-        <a class="btn btn--primary" href="https://github.com/tokenmonitor/token_monitor/releases">Open GitHub Releases</a>
-        <a class="btn btn--ghost" href="index.html#install">Back to downloads</a>
-      </div>
-    </section>
+      <div>
+        <div class="ledge" id="dlLedge">
+          <button class="bot" id="dlBot" type="button" aria-label="Say hello to the TokenMon character" data-mascot>
+            <svg viewBox="28 23 144 154" aria-hidden="true">
+              <path class="bot-body" d="M30 100C30 52 60 25 100 25s70 27 70 75v57c0 10-8 18-18 18h-10c-8 0-13-11-42-11s-34 11-42 11H48c-10 0-18-8-18-18Z"/>
+              <rect class="bot-visor" x="46" y="58" width="108" height="56" rx="28"/>
+              <g class="bot-open"><g class="bot-eyes"><g class="bot-blink"><circle class="bot-eye" cx="78" cy="86" r="12"/><circle class="bot-eye" cx="122" cy="86" r="12"/></g></g></g><path class="bot-smile" d="M66 90q12-14 24 0m20 0q12-14 24 0"/>
+            </svg>
+          </button>
+        </div>
+        <div class="card pad">
+          <nav class="seg" aria-label="Operating system">
+            <a href="?platform=mac&amp;via=support" data-os="mac">macOS</a>
+            <a href="?platform=windows&amp;via=support" data-os="windows">Windows</a>
+            <a href="?platform=linux&amp;via=support" data-os="linux">Linux</a>
+          </nav>
 
-    <p class="dl__support"><a href="support.html">Support TokenMon</a></p>
+          <div id="dlCard" hidden>
+            <fieldset class="cpu" id="dlCpu" hidden>
+              <legend class="field">Processor</legend>
+              <div class="seg">
+                <label><input type="radio" name="arch" value="x86_64" checked>Intel or AMD</label>
+                <label><input type="radio" name="arch" value="aarch64">ARM64</label>
+              </div>
+              <p class="mid small" style="margin-top:8px">Not sure? Run <b>uname -m</b> in a terminal.</p>
+            </fieldset>
+            <div class="picks" id="dlOptions" role="radiogroup" aria-label="Package"></div>
+            <a class="btn btn--wide" id="dlLink" aria-describedby="dlFile" data-glad style="margin-top:24px">Download</a>
+            <p class="file mid small" id="dlFile" aria-live="polite"></p>
+            <p class="hint mid small" id="dlHint"></p>
+          </div>
+
+          <div id="dlFallback" hidden>
+            <p class="version">The list of downloads didn’t load. You can get the same files from GitHub.</p>
+            <a class="btn btn--wide" href="https://github.com/tokenmonitor/token_monitor/releases" style="margin-top:20px">Open GitHub Releases</a>
+          </div>
+        </div>
+        <p class="under mid small">Need another version? See <a class="link" href="https://github.com/tokenmonitor/token_monitor/releases">all releases</a>.</p>
+      </div>
+    </div>
   </main>
 
   <footer class="footer">
-    <div class="footer__inner container">
-      <a class="brand" href="index.html">
-        <svg class="brand__mark" viewBox="0 0 200 200" aria-hidden="true"><use href="#mascot"/></svg>
-        <span>TokenMon</span>
-      </a>
+    <div class="in">
       <p>Free and open source under the MIT License.</p>
-      <nav aria-label="Footer">
-        <a href="https://github.com/tokenmonitor/token_monitor">GitHub</a>
-        <a href="https://github.com/tokenmonitor/token_monitor/releases">Releases</a>
-        <a href="https://github.com/tokenmonitor/token_monitor/blob/main/LICENSE">License</a>
-      </nav>
+      <a href="https://github.com/tokenmonitor/token_monitor">GitHub</a>
+      <a href="https://github.com/tokenmonitor/token_monitor/releases">Releases</a>
+      <a href="https://github.com/tokenmonitor/token_monitor/blob/master/SECURITY.md">Security</a>
+      <a href="https://github.com/tokenmonitor/token_monitor/blob/master/LICENSE">License</a>
+      <a href="support.html">Support TokenMon</a>
     </div>
   </footer>
 
-  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-    <symbol id="mascot" viewBox="0 0 200 200">
-      <path d="M30 100C30 52 60 25 100 25s70 27 70 75v57c0 10-8 18-18 18h-10c-8 0-13-11-42-11s-34 11-42 11H48c-10 0-18-8-18-18Z" fill="currentColor"/>
-      <rect x="46" y="72" width="108" height="56" rx="28" fill="var(--mascot-visor, #fff)"/>
-      <circle cx="78" cy="100" r="12" fill="currentColor"/>
-      <circle cx="122" cy="100" r="12" fill="currentColor"/>
-    </symbol>
-  </svg>
-
-  <script src="pick-asset.js?v=20261215"></script>
-  <script src="download.js?v=20261217"></script>
+  <script src="mascot.js?v=20261229"></script>
+  <script src="pick-asset.js?v=20261229"></script>
+  <script src="download.js?v=20261229"></script>
 </body>
 </html>

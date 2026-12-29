@@ -6,104 +6,96 @@
   <title>Support TokenMon</title>
   <meta name="description" content="Make a one-time or monthly donation to support TokenMon, a free and open source app.">
   <meta name="theme-color" content="#f7f6f3" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#0d0d10" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#0f0f12" media="(prefers-color-scheme: dark)">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="assets/app-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261217">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css?v=20261229">
+  <script src="theme.js?v=20261229"></script>
 </head>
 <body>
-  <div class="aurora" aria-hidden="true"><span></span><span></span><span></span></div>
-  <div class="grain" aria-hidden="true"></div>
-
-  <header class="nav" id="nav">
-    <div class="nav__inner">
-      <a class="brand" href="index.html" aria-label="TokenMon home">
-        <svg class="brand__mark" viewBox="0 0 200 200" aria-hidden="true"><use href="#mascot"/></svg>
-        <span>TokenMon</span>
-      </a>
-      <div class="nav__actions">
-        <a class="btn btn--small btn--primary" href="index.html#install">Download</a>
-      </div>
-    </div>
+  <header class="nav in" id="nav">
+    <a class="brand" href="index.html" aria-label="TokenMon home">TokenMon</a>
+    <a class="opt" href="index.html#features">How it works</a>
+    <a class="opt" href="index.html#privacy">Privacy</a>
+    <a class="opt" href="/leaderboard">Leaderboard</a>
+    <a class="opt" href="https://github.com/tokenmonitor/token_monitor">GitHub</a>
+    <button class="icon" type="button" aria-label="Switch between light and dark" data-theme-toggle hidden><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M10 2a8 8 0 0 1 0 16Z" fill="currentColor"/></svg></button>
+    <a class="btn" id="navDownload" href="download.html?via=support">Download</a>
   </header>
 
-  <main class="tip container">
-    <img src="assets/app-icon.png" alt="" width="96" height="96" class="tip__icon">
-
-    <section class="tip__thanks" id="tipThanks" hidden>
-      <h1 id="tipThanksTitle">Thank you for supporting TokenMon</h1>
-      <p class="tip__lede" id="tipThanksLede">We appreciate your donation. Stripe will email your receipt.</p>
-      <div class="cta">
-        <a class="btn btn--primary" id="tipThanksDownload" href="download.html?via=support">Download TokenMon</a>
-        <a class="btn btn--ghost" href="index.html">Back to TokenMon</a>
+  <main class="page in">
+    <div class="duo">
+      <div>
+        <h1>Support TokenMon</h1>
+        <p class="lede">TokenMon is free and open source. Donations help us fix bugs and keep it working as providers change.</p>
+        <aside class="free" id="tipSkip">
+          <h3>Just here for the app?</h3>
+          <p>Go straight to the download. You don’t need to donate.</p>
+          <a class="btn btn--alt" id="tipSkipLink" href="download.html?via=support">Continue to downloads</a>
+        </aside>
       </div>
-    </section>
 
-    <section class="tip__ask" id="tipAsk">
-      <header class="tip__head">
-        <h1><span class="heart-icon" aria-hidden="true"></span> Support TokenMon</h1>
-        <p class="tip__lede">TokenMon is free and open source. Donations help us fix bugs and keep the app working as providers change.</p>
-      </header>
+      <div>
+        <div class="ledge">
+          <button class="bot" type="button" aria-label="Say hello to the TokenMon character" data-mascot>
+            <svg viewBox="28 23 144 154" aria-hidden="true">
+              <path class="bot-body" d="M30 100C30 52 60 25 100 25s70 27 70 75v57c0 10-8 18-18 18h-10c-8 0-13-11-42-11s-34 11-42 11H48c-10 0-18-8-18-18Z"/>
+              <rect class="bot-visor" x="46" y="58" width="108" height="56" rx="28"/>
+              <g class="bot-open"><g class="bot-eyes"><g class="bot-blink"><circle class="bot-eye" cx="78" cy="86" r="12"/><circle class="bot-eye" cx="122" cy="86" r="12"/></g></g></g><path class="bot-smile" d="M66 90q12-14 24 0m20 0q12-14 24 0"/>
+            </svg>
+          </button>
+        </div>
+        <div class="card pad">
+          <form class="donate" id="tipForm" novalidate>
+            <fieldset>
+              <legend class="field">How often</legend>
+              <div class="seg">
+                <label><input type="radio" name="mode" value="monthly" checked>Monthly</label>
+                <label><input type="radio" name="mode" value="once">One time</label>
+              </div>
+            </fieldset>
+            <fieldset>
+              <legend class="field">Amount in US dollars</legend>
+              <div class="sums num" id="tipPresets"></div>
+            </fieldset>
+            <div id="tipCustom" hidden>
+              <label class="field" for="tipCustomInput">Your amount</label>
+              <input type="number" inputmode="decimal" min="1" max="10000" step="0.01" placeholder="20" id="tipCustomInput">
+            </div>
+            <p class="error" id="tipError" role="alert" hidden></p>
+            <button class="btn btn--wide" type="submit" id="tipGo" data-glad>Give monthly</button>
+            <p class="note mid small" id="tipNote"></p>
+          </form>
 
-      <div class="tip__row">
-      <form class="tip__card" id="tipForm" novalidate>
-        <fieldset class="tip__mode" id="tipMode">
-          <legend class="label">How often</legend>
-          <div class="tip__grid tip__grid--2">
-            <label class="tip__option"><input type="radio" name="mode" value="monthly" checked><span>Monthly</span></label>
-            <label class="tip__option"><input type="radio" name="mode" value="once"><span>One time</span></label>
-          </div>
-        </fieldset>
-        <fieldset class="tip__amounts">
-          <legend class="label">Amount in USD</legend>
-          <div class="tip__grid" id="tipPresets"></div>
-          <label class="tip__custom" id="tipCustom" hidden>
-            <span>$</span>
-            <input type="number" inputmode="decimal" min="1" max="10000" step="0.01" placeholder="Enter an amount" id="tipCustomInput" aria-label="Custom amount in US dollars">
-          </label>
-        </fieldset>
-        <button class="btn btn--primary tip__go" type="submit" id="tipGo">Support monthly</button>
-        <p class="tip__error" id="tipError" role="alert" hidden></p>
-        <p class="tip__note" id="tipNote">Stripe handles payment. You can manage or cancel monthly donations using the link in your Stripe receipt.</p>
-      </form>
-
-      <aside class="tip__skip" id="tipSkip" hidden>
-        <h2>Download TokenMon</h2>
-        <p>Choose an installer for your system. No donation is required.</p>
-        <a class="btn btn--ghost" id="tipSkipLink" href="download.html?via=support">Continue to downloads</a>
-      </aside>
+          <section class="thanks" id="tipThanks" hidden>
+            <h2>Thank you for supporting TokenMon</h2>
+            <p class="mid" id="tipThanksLede">Stripe will email your receipt.</p>
+            <div class="get">
+              <a class="btn" id="tipThanksDownload" href="download.html?via=support">Download TokenMon</a>
+              <a class="btn btn--alt" href="index.html">Back to home</a>
+            </div>
+          </section>
+        </div>
       </div>
-    </section>
+    </div>
   </main>
 
   <footer class="footer">
-    <div class="footer__inner container">
-      <a class="brand" href="index.html">
-        <svg class="brand__mark" viewBox="0 0 200 200" aria-hidden="true"><use href="#mascot"/></svg>
-        <span>TokenMon</span>
-      </a>
+    <div class="in">
       <p>Free and open source under the MIT License.</p>
-      <nav aria-label="Footer">
-        <a href="https://github.com/tokenmonitor/token_monitor">GitHub</a>
-        <a href="https://github.com/tokenmonitor/token_monitor/releases">Releases</a>
-        <a href="https://github.com/tokenmonitor/token_monitor/blob/main/LICENSE">License</a>
-      </nav>
+      <a href="https://github.com/tokenmonitor/token_monitor">GitHub</a>
+      <a href="https://github.com/tokenmonitor/token_monitor/releases">Releases</a>
+      <a href="https://github.com/tokenmonitor/token_monitor/blob/master/SECURITY.md">Security</a>
+      <a href="https://github.com/tokenmonitor/token_monitor/blob/master/LICENSE">License</a>
+      <a href="support.html">Support TokenMon</a>
     </div>
   </footer>
 
-  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-    <symbol id="mascot" viewBox="0 0 200 200">
-      <path d="M30 100C30 52 60 25 100 25s70 27 70 75v57c0 10-8 18-18 18h-10c-8 0-13-11-42-11s-34 11-42 11H48c-10 0-18-8-18-18Z" fill="currentColor"/>
-      <rect x="46" y="72" width="108" height="56" rx="28" fill="var(--mascot-visor, #fff)"/>
-      <circle cx="78" cy="100" r="12" fill="currentColor"/>
-      <circle cx="122" cy="100" r="12" fill="currentColor"/>
-    </symbol>
-  </svg>
-
-  <script src="donate-logic.js?v=20261216"></script>
-  <script src="support.js?v=20261217"></script>
+  <script src="mascot.js?v=20261229"></script>
+  <script src="donate-logic.js?v=20261229"></script>
+  <script src="support.js?v=20261229"></script>
 </body>
 </html>

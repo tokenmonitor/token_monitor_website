@@ -5,418 +5,243 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>TokenMon · AI usage and reset times</title>
   <meta name="description" content="Pace your AI usage with daily budgets and reset times. Let your agent balance work across providers with MCP. Free for macOS, Windows and Linux.">
-  <meta name="theme-color" content="#f7f6f3" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#0d0d10" media="(prefers-color-scheme: dark)">
   <meta property="og:title" content="TokenMon · AI usage and reset times">
   <meta property="og:description" content="See how far your AI plans will go this week. Your agent can use the same data to balance work across providers with MCP.">
   <meta property="og:image" content="assets/app-icon.png">
+  <meta name="theme-color" content="#f7f6f3" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0f0f12" media="(prefers-color-scheme: dark)">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="assets/app-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261228">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css?v=20261229">
+  <script src="theme.js?v=20261229"></script>
 </head>
 <body>
-  <div class="aurora" aria-hidden="true"><span></span><span></span><span></span></div>
-  <div class="grain" aria-hidden="true"></div>
-
-  <!-- Navigation -->
-  <header class="nav" id="nav">
-    <div class="nav__inner">
-      <a class="brand" href="#top" aria-label="TokenMon home">
-        <svg class="brand__mark" viewBox="0 0 200 200" aria-hidden="true"><use href="#mascot"/></svg>
-        <span>TokenMon</span>
-      </a>
-      <nav class="nav__links" aria-label="Primary">
-        <a href="#features">Features</a>
-        <a href="#providers">Providers</a>
-        <a href="#privacy">Privacy</a>
-        <a href="#install">Install</a>
-        <a href="support.html">Support</a>
-      </nav>
-      <div class="nav__actions">
-        <a class="nav__gh nav__board" href="/leaderboard" aria-label="TokenMon Leaderboard" title="Leaderboard">
-          <svg viewBox="0 0 200 200" aria-hidden="true"><path class="nav__board-star" d="M100 18l9.4 19.1 21.1 3.1-15.3 14.9 3.6 21-18.8-9.9-18.8 9.9 3.6-21-15.3-14.9 21.1-3.1Z"/><g fill="currentColor"><rect x="72" y="88" width="56" height="94" rx="10"/><rect x="14" y="118" width="54" height="64" rx="10"/><rect x="132" y="138" width="54" height="44" rx="10"/></g><path class="nav__board-one" d="M96 108h10v52h-10v-40l-7 4v-10Z"/></svg>
-        </a>
-        <a class="nav__gh" href="https://github.com/tokenmonitor/token_monitor" aria-label="TokenMon on GitHub">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.03 1.76 2.69 1.25 3.35.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.18-3.09-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.58.23 2.75.11 3.04.74.81 1.18 1.83 1.18 3.09 0 4.41-2.69 5.38-5.25 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg>
-        </a>
-        <details class="dlmenu" id="dlMenu">
-          <summary class="btn btn--small btn--primary">Download</summary>
-          <div class="dlmenu__list">
-            <a href="support.html?download=mac">macOS</a>
-            <a href="support.html?download=windows">Windows</a>
-            <a href="support.html?download=linux">Linux</a>
-          </div>
-        </details>
-      </div>
-    </div>
+  <header class="nav in" id="nav">
+    <a class="brand" href="#top" aria-label="TokenMon home">TokenMon</a>
+    <a class="opt" href="#features">How it works</a>
+    <a class="opt" href="#privacy">Privacy</a>
+    <a class="opt" href="/leaderboard">Leaderboard</a>
+    <a class="opt" href="https://github.com/tokenmonitor/token_monitor">GitHub</a>
+    <button class="icon" type="button" aria-label="Switch between light and dark" data-theme-toggle hidden><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M10 2a8 8 0 0 1 0 16Z" fill="currentColor"/></svg></button>
+    <a class="btn" id="navDownload" href="support.html?download=choose">Download</a>
   </header>
 
   <main id="top">
-    <!-- Hero -->
-    <section class="hero container">
-      <div class="hero__copy">
-        <h1 class="hero__title" data-reveal>
-          Will my tokens<br><em>last the week?</em>
-        </h1>
-        <p class="hero__lede" data-reveal style="--d:160ms">
-          TokenMon estimates how much you can use today and still have enough for the rest of the week. If a limit is close, see when it resets or which other plan has room.
-        </p>
-        <div class="cta" data-reveal style="--d:240ms">
-          <div class="dlopts">
-            <a class="btn btn--primary" href="support.html?download=mac">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.37 12.6c-.02-2.3 1.88-3.4 1.96-3.46-1.07-1.56-2.73-1.78-3.32-1.8-1.41-.14-2.76.83-3.48.83-.72 0-1.82-.81-3-.79-1.54.02-2.96.9-3.76 2.28-1.6 2.78-.41 6.9 1.15 9.16.76 1.1 1.67 2.34 2.86 2.3 1.15-.05 1.58-.74 2.97-.74 1.38 0 1.77.74 2.98.72 1.24-.02 2.02-1.12 2.77-2.23.87-1.28 1.23-2.52 1.25-2.58-.03-.01-2.4-.92-2.42-3.66ZM14.1 5.84c.63-.77 1.06-1.83.94-2.89-.91.04-2.02.61-2.67 1.37-.58.67-1.1 1.76-.96 2.8 1.02.08 2.06-.52 2.69-1.28Z"/></svg>
-              Download for macOS
-            </a>
-            <a class="btn btn--ghost" href="support.html?download=windows">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 5.5 10.5 4.4v7.1H3V5.5Zm8.5-1.2L21 3v8.5h-9.5V4.3ZM3 12.5h7.5v7.1L3 18.5v-6Zm8.5 0H21V21l-9.5-1.3v-7.2Z"/></svg>
-              Download for Windows
-            </a>
-            <a class="btn btn--ghost" href="support.html?download=linux">
-              <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m6 9 3 3-3 3m7 0h4"/></svg>
-              Download for Linux
-            </a>
-          </div>
-          <a class="btn btn--ghost" href="https://github.com/tokenmonitor/token_monitor">
-            View source
-            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12L12 4M6 4h6v6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </a>
+    <section class="hero in">
+      <div>
+        <h1>Will my tokens last the week?</h1>
+        <p class="lede">TokenMon shows how much of each AI plan you can use today, and still have enough for the rest of the week.</p>
+        <div class="get" data-downloads>
+          <a class="btn" data-os="mac" href="support.html?download=mac">Download for macOS</a>
+          <span class="mid">or <a class="link" data-os="windows" href="support.html?download=windows">Windows</a> and <a class="link" data-os="linux" href="support.html?download=linux">Linux</a></span>
         </div>
-        <ul class="hero__meta" data-reveal style="--d:320ms">
-          <li>macOS, Windows &amp; Linux</li>
-          <li><a class="card__link" href="#mcp">MCP</a></li>
-          <li>Free &amp; open source</li>
-        </ul>
+        <p class="mid small">Free and open source</p>
       </div>
 
-      <!-- Live product preview: mirrors the app's menu bar dropdown -->
-      <div class="stage" data-reveal style="--d:200ms">
-        <div class="stage__glow" aria-hidden="true"></div>
-        <div class="mac">
-        <div class="desk" id="desk">
-          <div class="desk__wall" aria-hidden="true"></div>
-          <div class="desk__bar">
-            <div class="desk__left" aria-hidden="true">
-              <svg class="desk__apple" viewBox="0 0 24 24"><path fill="currentColor" d="M16.37 12.6c-.02-2.3 1.88-3.4 1.96-3.46-1.07-1.56-2.73-1.78-3.32-1.8-1.41-.14-2.76.83-3.48.83-.72 0-1.82-.81-3-.79-1.54.02-2.96.9-3.76 2.28-1.6 2.780-.41 6.9 1.15 9.16.76 1.1 1.670 2.34 2.86 2.3 1.15-.05 1.58-.74 2.97-.74 1.38 0 1.77.74 2.98.72 1.24-.02 2.02-1.12 2.77-2.23.87-1.28 1.230-2.52 1.250-2.58-.03-.01-2.4-.92-2.42-3.66ZM14.1 5.84c.63-.77 1.06-1.83.94-2.89-.91.04-2.02.61-2.67 1.37-.58.67-1.1 1.76-.96 2.8 1.02.08 2.06-.52 2.69-1.28Z"/></svg>
-            </div>
-            <div class="desk__right">
-              <div class="status" id="statusItem" role="group" aria-label="TokenMon in the menu bar"></div>
-            </div>
-          </div>
-          <div class="tm-panel" id="tmPanel">
-            <div class="tm-switcher" role="tablist" aria-label="Providers" id="tmTabs"></div>
-            <div class="tm-content" id="tmContent"></div>
-          </div>
-          <svg class="fake-cursor" id="fakeCursor" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 3.2v15.6l4.1-3.9 2.6 6.1 2.6-1.1-2.6-6h5.7Z" fill="#000" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg>
+      <div>
+        <div class="ledge" id="heroLedge" style="--spot:24%">
+          <button class="bot" id="heroBot" type="button" aria-label="Play peekaboo with the TokenMon character">
+            <svg viewBox="28 23 144 154" aria-hidden="true">
+              <path class="bot-body" d="M30 100C30 52 60 25 100 25s70 27 70 75v57c0 10-8 18-18 18h-10c-8 0-13-11-42-11s-34 11-42 11H48c-10 0-18-8-18-18Z"/>
+              <rect class="bot-visor" x="46" y="58" width="108" height="56" rx="28"/>
+              <g class="bot-eyes"><g class="bot-blink"><circle class="bot-eye" cx="78" cy="86" r="12"/><circle class="bot-eye" cx="122" cy="86" r="12"/></g></g>
+            </svg>
+          </button>
         </div>
-        </div>
-        <p class="stage__hint">Interactive preview with sample data for an account on The X Subscription. Try the Daily Budget switch.</p>
-      </div>
-    </section>
-
-    <!-- Provider marquee -->
-    <section class="marquee" aria-label="Supported providers">
-      <p class="marquee__label label">Supported providers</p>
-      <div class="marquee__track">
-        <div class="marquee__row" id="marqueeRow"></div>
-      </div>
-    </section>
-
-    <!-- Features -->
-    <section class="section container" id="features">
-      <header class="section__head">
-        <p class="label" data-reveal>Features</p>
-        <h2 data-reveal style="--d:60ms">When to keep going<br><em>and when to take a break</em></h2>
-        <p class="section__lede" data-reveal style="--d:120ms">You might have plenty left for the week and still be close to a five-hour limit. Open TokenMon from your menu bar or system tray to see which limit matters now and when it resets.</p>
-      </header>
-
-      <div class="bento">
-        <article class="card card--overview" data-reveal data-spot>
-          <div class="card__copy">
-            <span class="label">Providers</span>
-            <h3>Compare your plans</h3>
-            <p>Switch between providers to see which limit matters now, with an hourly breakdown for each of the last 30 days.</p>
-          </div>
-          <div class="card__visual card__visual--chart">
-            <div class="viz-hours" id="hourly" aria-hidden="true"></div>
-            <div class="viz-legend" id="hourlyLegend" aria-hidden="true"></div>
-          </div>
-        </article>
-
-        <article class="card card--budget" data-reveal data-spot style="--d:80ms">
-          <div class="card__visual">
-            <div class="viz-budget" id="budgetViz" aria-hidden="true"></div>
-          </div>
-          <div class="card__copy">
-            <span class="label">Daily Budget</span>
-            <h3>Plan the rest of your week</h3>
-            <p>Usage shows what you spent each day. Forecast pours overspend into the days still ahead and labels how much of each day is already used by earlier days.</p>
-          </div>
-        </article>
-
-        <article class="card card--pair" id="mcp" data-reveal data-spot>
-          <div class="card__copy">
-            <span class="label">Token balancing with MCP</span>
-            <h3>Which plan has room for the next task?</h3>
-            <p>Say you’re saving the last of your Claude allowance for a code review. Your agent can check TokenMon and send the test-writing task to Codex if it has more room.</p>
-            <p>TokenMon’s local, read-only MCP server ranks providers by remaining capacity and reports reset times. Your agent decides where to send the work.</p>
-            <a class="card__link" href="https://github.com/tokenmonitor/token_monitor/blob/master/docs/AUTH_AND_ENDPOINTS.md#local-read-only-mcp-server">Connect an agent to TokenMon ↗</a>
-          </div>
-        </article>
-
-        <article class="card card--pair" id="community" data-reveal data-spot style="--d:80ms">
-          <div class="card__copy">
-            <span class="label">Community</span>
-            <h3>How does your week compare?</h3>
-            <p>Compare seven days of token usage, your busiest day and how often you worked. Each measure has its own rank and percentile.</p>
-            <p>Sharing is off by default. You can try the leaderboard with sample data before deciding whether to share.</p>
-            <a class="card__link" href="/leaderboard">Explore the leaderboard</a>
-          </div>
-        </article>
-
-        <article class="card" data-reveal data-spot>
-          <div class="card__visual card__visual--center">
-            <div class="viz-notif" aria-hidden="true">
-              <img src="assets/app-icon.png" alt="" width="36" height="36">
-              <div class="viz-notif__text">
-                <div class="viz-notif__top"><b>TokenMon Alert</b><span>now</span></div>
-                <p>Claude usage is at 82% (threshold 80%).</p>
+        <!-- Live product preview: mirrors the app's menu bar dropdown -->
+        <div class="stage">
+          <div class="mac">
+          <div class="desk" id="desk">
+            <div class="desk__wall" aria-hidden="true"></div>
+            <div class="desk__bar">
+              <div class="desk__left" aria-hidden="true">
+                <svg class="desk__apple" viewBox="0 0 24 24"><path fill="currentColor" d="M16.37 12.6c-.02-2.3 1.88-3.4 1.96-3.46-1.07-1.56-2.73-1.78-3.32-1.8-1.41-.14-2.76.83-3.48.83-.72 0-1.82-.81-3-.79-1.54.02-2.96.9-3.76 2.28-1.6 2.780-.41 6.9 1.15 9.16.76 1.1 1.670 2.34 2.86 2.3 1.15-.05 1.58-.74 2.97-.74 1.38 0 1.77.74 2.98.72 1.24-.02 2.02-1.12 2.77-2.23.87-1.28 1.230-2.52 1.250-2.58-.03-.01-2.4-.92-2.42-3.66ZM14.1 5.84c.63-.77 1.06-1.83.94-2.89-.91.04-2.02.61-2.67 1.37-.58.67-1.1 1.76-.96 2.8 1.02.08 2.06-.52 2.69-1.28Z"/></svg>
+              </div>
+              <div class="desk__right">
+                <div class="status" id="statusItem" role="group" aria-label="TokenMon in the menu bar"></div>
               </div>
             </div>
-          </div>
-          <div class="card__copy">
-            <span class="label">Alerts</span>
-            <h3>Choose when to get an alert</h3>
-            <p>Set a usage threshold to get a notification when you reach it. Alerts are off by default.</p>
-          </div>
-        </article>
-
-        <article class="card" data-reveal data-spot style="--d:80ms">
-          <div class="card__visual card__visual--center">
-            <div class="viz-signin" aria-hidden="true">
-              <div class="viz-signin__bar"><i></i><i></i><i></i><span>Sign in to Claude</span></div>
-              <div class="viz-signin__body">
-                <span class="viz-check"><svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-                <span>Signed in as <b>you@example.com</b></span>
-              </div>
+            <div class="tm-panel" id="tmPanel">
+              <div class="tm-switcher" role="tablist" aria-label="Providers" id="tmTabs"></div>
+              <div class="tm-content" id="tmContent"></div>
             </div>
+            <svg class="fake-cursor" id="fakeCursor" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 3.2v15.6l4.1-3.9 2.6 6.1 2.6-1.1-2.6-6h5.7Z" fill="#000" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg>
           </div>
-          <div class="card__copy">
-            <span class="label">Sign-in</span>
-            <h3>Connect a provider</h3>
-            <p>For providers that use a browser, you sign in on their own site. TokenMon opens a separate window for each account.</p>
           </div>
-        </article>
-
-        <article class="card" data-reveal data-spot style="--d:160ms">
-          <div class="card__visual card__visual--center">
-            <div class="viz-files" aria-hidden="true">
-              <span class="viz-file"><b>CSV</b>grok-usage.csv</span>
-              <span class="viz-file"><b>JSON</b>grok-usage.json</span>
-            </div>
-          </div>
-          <div class="card__copy">
-            <span class="label">History</span>
-            <h3>Export your usage</h3>
-            <p>Usage history stays on your computer. In Settings, open Data to export a CSV or JSON file.</p>
-          </div>
-        </article>
-
-        <article class="card card--spend" data-reveal data-spot>
-          <div class="card__copy">
-            <span class="label">Claude Code</span>
-            <h3>Token counts by model</h3>
-            <p>TokenMon reads local Claude Code logs to estimate what the same usage would cost at API rates. See totals for this month or for all recorded sessions.</p>
-          </div>
-          <div class="spend">
-            <dl class="spend__stats">
-              <div><dt>Tokens this month</dt><dd>486M</dd></div>
-              <div><dt>Month (est.)</dt><dd data-count="612.40" data-prefix="$">$0</dd></div>
-              <div><dt>Total tokens</dt><dd>2.9B</dd></div>
-              <div><dt>Total (est.)</dt><dd>$3,184.75</dd></div>
-            </dl>
-            <ul class="spend__models">
-              <li style="--w:67%"><img src="assets/logos/claude.svg" alt=""><span>Opus</span><b>$412.80</b><i></i></li>
-              <li style="--w:30%"><img src="assets/logos/claude.svg" alt=""><span>Sonnet</span><b>$180.70</b><i></i></li>
-              <li style="--w:3%"><img src="assets/logos/claude.svg" alt=""><span>Haiku</span><b>$18.90</b><i></i></li>
-            </ul>
-          </div>
-        </article>
+          <p class="stage__hint">Interactive preview with sample data. Try switching to Forecast.</p>
+        </div>
       </div>
     </section>
 
-    <!-- Providers -->
-    <section class="section container" id="providers">
-      <header class="section__head">
-        <p class="label" data-reveal>Providers</p>
-        <h2 data-reveal style="--d:60ms">What each provider reports</h2>
-        <p class="section__lede" data-reveal style="--d:120ms">Some plans have separate five-hour and weekly limits. Others track a monthly allowance. These examples use sample data. Your limits depend on your plan.</p>
-      </header>
-      <div class="providers" id="providerGrid"></div>
+    <section class="in" id="providers" aria-label="Supported providers">
+      <ul class="names">
+        <li><img src="assets/logos/claude.svg" alt="" width="20" height="20">Claude</li>
+        <li><img src="assets/logos/chatgpt.svg" alt="" width="20" height="20">ChatGPT</li>
+        <li><img src="assets/logos/grok.svg" alt="" width="20" height="20">Grok</li>
+        <li><img src="assets/logos/grokbot.svg" alt="" width="20" height="20">Grok Bot</li>
+        <li><img src="assets/logos/gemini.svg" alt="" width="20" height="20">Gemini</li>
+        <li><img src="assets/logos/opencode.svg" alt="" width="20" height="20">OpenCode Go</li>
+      </ul>
     </section>
 
-    <!-- Privacy -->
-    <section class="privacy" id="privacy">
-      <div class="privacy__inner container">
-        <div class="privacy__mascot" data-reveal aria-hidden="true">
-          <svg viewBox="0 0 200 200" id="bigMascot">
-            <defs>
-              <linearGradient id="mascotShade" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stop-color="#3a3940"/>
-                <stop offset="1" stop-color="#1c1b20"/>
-              </linearGradient>
-            </defs>
-            <path d="M30 100C30 52 60 25 100 25s70 27 70 75v57c0 10-8 18-18 18h-10c-8 0-13-11-42-11s-34 11-42 11H48c-10 0-18-8-18-18Z" fill="url(#mascotShade)"/>
-            <rect x="46" y="72" width="108" height="56" rx="28" fill="#f7f6f3"/>
-            <g class="eyes" id="eyes">
-              <g class="eye"><circle cx="78" cy="100" r="12" fill="#1c1b20"/><circle cx="74" cy="96" r="3.6" fill="#fff"/></g>
-              <g class="eye"><circle cx="122" cy="100" r="12" fill="#1c1b20"/><circle cx="118" cy="96" r="3.6" fill="#fff"/></g>
-            </g>
+    <section class="section in" id="features">
+      <div class="card split">
+        <div>
+          <h2>Know when to keep going and when to take a break</h2>
+          <p class="mid">Each day gets an even share of your weekly allowance. <b>Usage</b> pours any overspend into the days ahead, last day first. <b>Forecast</b> checks which days your current pace will cover.</p>
+          <p class="readout mid" id="dayText" aria-live="polite"></p>
+        </div>
+        <div class="well">
+          <div class="budget__head">
+            <b>Daily budget</b><span class="mid num">14.3%</span>
+            <div class="seg seg--small" id="budgetView" role="group" aria-label="Budget view">
+              <button type="button" data-view="usage" aria-pressed="false">Usage</button>
+              <button type="button" data-view="forecast" aria-pressed="true">Forecast</button>
+            </div>
+          </div>
+          <div class="days num" id="days"></div>
+          <p class="budget__pace">Over by 17.1%: ease off to last all week</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section in">
+      <div class="card today">
+        <div class="split">
+          <h2>See where today’s tokens went</h2>
+          <p class="mid">Every provider on one hourly chart, so you can spot the rush that used up a limit. In the app you can step back through the last 30 days.</p>
+        </div>
+        <div class="well">
+          <div class="keys">
+            <b>Usage today</b>
+            <span class="key"><i style="--c:var(--grok)"></i>Grok</span>
+            <span class="key"><i style="--c:var(--claude)"></i>Claude</span>
+            <span class="key"><i style="--c:var(--opencode)"></i>OpenCode Go</span>
+          </div>
+          <p class="today__text num" id="hourText" aria-live="polite"><b>Busiest at 3pm.</b> Point at an hour to see how it splits.</p>
+          <div class="hours" id="hours">
+            <div class="hours__row" id="hourBars"></div>
+            <div class="walker" id="walker"><div>
+              <svg viewBox="28 23 144 154" aria-hidden="true">
+                <path class="bot-body" d="M30 100C30 52 60 25 100 25s70 27 70 75v57c0 10-8 18-18 18h-10c-8 0-13-11-42-11s-34 11-42 11H48c-10 0-18-8-18-18Z"/>
+                <rect class="bot-visor" x="46" y="72" width="108" height="56" rx="28"/>
+                <g class="bot-eyes"><g class="bot-blink"><circle class="bot-eye" cx="78" cy="100" r="12"/><circle class="bot-eye" cx="122" cy="100" r="12"/></g></g>
+              </svg>
+            </div></div>
+          </div>
+          <div class="hours__axis num" id="hourAxis" aria-hidden="true"></div>
+        </div>
+      </div>
+
+      <div class="card split cost">
+        <div>
+          <h3>What Claude Code would cost at API rates</h3>
+          <dl class="totals num">
+            <div><dt>Tokens this month</dt><dd>148M</dd></div>
+            <div><dt>Cost this month</dt><dd>$96.40</dd></div>
+          </dl>
+        </div>
+        <div class="bars num">
+          <div><div class="pair"><span>Opus 5.6</span><b>$61.20</b></div><div class="bar"><i style="--w:100%;--c:var(--claude)"></i></div></div>
+          <div><div class="pair"><span>Sonnet 5.6</span><b>$29.10</b></div><div class="bar"><i style="--w:47.5%;--c:var(--claude)"></i></div></div>
+          <div><div class="pair"><span>Haiku 5.5</span><b>$6.10</b></div><div class="bar"><i style="--w:10%;--c:var(--claude)"></i></div></div>
+        </div>
+      </div>
+      <p class="mid small" style="margin-top:16px">All figures are sample data.</p>
+    </section>
+
+    <section class="section in" id="mcp">
+      <div class="card split">
+        <div>
+          <h2>Which plan has room for the next task?</h2>
+          <p class="mid">See your plans side by side, or let your coding agent check over MCP before it starts. The server is local, read-only and off by default.</p>
+          <p class="more"><a class="link" href="https://github.com/tokenmonitor/token_monitor/blob/master/docs/AUTH_AND_ENDPOINTS.md#local-read-only-mcp-server">Connect an agent</a></p>
+        </div>
+        <div class="well">
+          <div class="helper">
+            <div id="helper">
+              <svg viewBox="28 23 144 154" aria-hidden="true">
+                <path class="bot-body" d="M30 100C30 52 60 25 100 25s70 27 70 75v57c0 10-8 18-18 18h-10c-8 0-13-11-42-11s-34 11-42 11H48c-10 0-18-8-18-18Z"/>
+                <rect class="bot-visor" x="46" y="72" width="108" height="56" rx="28"/>
+                <g class="bot-eyes"><g class="bot-blink"><circle class="bot-eye" cx="78" cy="100" r="12"/><circle class="bot-eye" cx="122" cy="100" r="12"/></g></g>
+              </svg>
+            </div>
+            <p id="helperText" aria-live="polite">Need something done? I’ll find room.</p>
+          </div>
+          <div class="bars num" id="rooms">
+            <div><div class="pair"><span>ChatGPT (Codex)</span><b>45% left</b></div><div class="bar"><i style="--w:45%;--c:var(--chatgpt)"></i></div></div>
+            <div><div class="pair"><span>Claude</span><b>40% left</b></div><div class="bar"><i style="--w:40%;--c:var(--claude)"></i></div></div>
+            <div><div class="pair"><span>Grok</span><b>34% left</b></div><div class="bar"><i style="--w:34%;--c:var(--grok)"></i></div></div>
+          </div>
+          <button class="btn" id="giveTask" type="button" style="margin:24px 0 12px">Give him a task</button>
+          <p class="mid small">Sample data. Here, each task goes to the plan with the most left.</p>
+        </div>
+      </div>
+      <dl class="extras">
+        <div><dt>Alerts</dt><dd>A notification at the threshold you choose.</dd></div>
+        <div><dt>Export</dt><dd>Your history as CSV or JSON.</dd></div>
+        <div id="community"><dt>Leaderboard</dt><dd>Compare your week, if you choose to. <a class="link" href="/leaderboard">Take a look</a></dd></div>
+      </dl>
+    </section>
+
+    <section class="section in" id="privacy">
+      <div class="split privacy">
+        <button class="bot" id="sleeper" type="button" aria-label="Wake the TokenMon character">
+          <svg viewBox="28 23 144 154" aria-hidden="true">
+            <path class="bot-body" d="M30 100C30 52 60 25 100 25s70 27 70 75v57c0 10-8 18-18 18h-10c-8 0-13-11-42-11s-34 11-42 11H48c-10 0-18-8-18-18Z"/>
+            <rect class="bot-visor" x="46" y="72" width="108" height="56" rx="28"/>
+            <g class="bot-open"><g class="bot-eyes"><g class="bot-blink"><circle class="bot-eye" cx="78" cy="100" r="12"/><circle class="bot-eye" cx="122" cy="100" r="12"/></g></g></g><path class="bot-smile" d="M66 98q12 10 24 0m20 0q12 10 24 0"/>
           </svg>
-        </div>
-        <div class="privacy__copy">
-          <p class="label label--light" data-reveal>Privacy</p>
-          <h2 data-reveal style="--d:60ms">What stays local<br><em>and what you can share</em></h2>
-          <ul class="privacy__list">
-            <li data-reveal style="--d:120ms">
-              <h3>Saved sign-ins</h3>
-              <p>TokenMon stores session cookies and API keys on your device. On macOS, it uses your login Keychain.</p>
-            </li>
-            <li data-reveal style="--d:180ms">
-              <h3>Usage and updates</h3>
-              <p>TokenMon checks usage with your providers and stores history locally. Update checks use GitHub. If you enable MCP, connected agents can read your usage history and plan details.</p>
-            </li>
-            <li data-reveal style="--d:240ms">
-              <h3>Optional public leaderboard</h3>
-              <p>Sharing is off by default. If you join, TokenMon sends daily token counts by provider and model to tokenmon.xyz, along with a public ID, app version, platform and timestamp.</p>
-            </li>
-            <li data-reveal style="--d:300ms">
-              <h3>Local session data</h3>
-              <p>TokenMon reads the OpenCode database and Claude Code logs without changing them. Leaderboard reports exclude prompts, file paths, project names, email addresses and credentials.</p>
-            </li>
-          </ul>
+        </button>
+        <div>
+          <h2>Your sign-ins and history stay on your computer</h2>
+          <p>TokenMon only contacts your providers, to check usage, and GitHub, to look for updates.</p>
+          <p>If you join the leaderboard, it receives daily token counts by provider and model, a public ID, app version, platform and timestamp. Never prompts, file paths, project names, emails or credentials.</p>
         </div>
       </div>
     </section>
 
-    <!-- Install -->
-    <section class="section container" id="install">
-      <header class="section__head">
-        <p class="label" data-reveal>Install</p>
-        <h2 data-reveal style="--d:60ms">Installing TokenMon</h2>
-      </header>
-
-      <div class="install">
-        <article class="install__card" data-reveal data-spot>
-          <span class="label">Installers</span>
-          <h3>Download the app</h3>
-          <p>Choose your operating system and package. On macOS, you may see a Keychain prompt after an update when TokenMon tries to use your saved sign-in.</p>
-          <div class="dlopts dlopts--stack">
-            <a class="btn btn--primary" href="support.html?download=mac">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.37 12.6c-.02-2.3 1.88-3.4 1.96-3.46-1.07-1.56-2.73-1.78-3.32-1.8-1.41-.14-2.76.83-3.48.83-.72 0-1.82-.81-3-.79-1.54.02-2.96.9-3.76 2.28-1.6 2.78-.41 6.9 1.15 9.16.76 1.1 1.67 2.34 2.86 2.3 1.15-.05 1.58-.74 2.97-.74 1.38 0 1.77.74 2.98.72 1.24-.02 2.02-1.12 2.77-2.23.87-1.28 1.23-2.52 1.25-2.58-.03-.01-2.4-.92-2.42-3.66ZM14.1 5.84c.63-.77 1.06-1.83.94-2.89-.91.04-2.02.61-2.67 1.37-.58.67-1.1 1.76-.96 2.8 1.02.08 2.06-.52 2.69-1.28Z"/></svg>
-              Download for macOS
-            </a>
-            <a class="btn btn--ghost" href="support.html?download=windows">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 5.5 10.5 4.4v7.1H3V5.5Zm8.5-1.2L21 3v8.5h-9.5V4.3ZM3 12.5h7.5v7.1L3 18.5v-6Zm8.5 0H21V21l-9.5-1.3v-7.2Z"/></svg>
-              Download for Windows
-            </a>
-            <a class="btn btn--ghost" href="support.html?download=linux">
-              <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m6 9 3 3-3 3m7 0h4"/></svg>
-              Download for Linux
-            </a>
-          </div>
-        </article>
-
-        <article class="install__card" data-reveal data-spot style="--d:80ms">
-          <span class="label">Source code</span>
-          <h3>Build on macOS</h3>
-          <p>With Xcode 16 or later installed, run these commands to build the app in <code>target/macos</code>.</p>
-          <div class="code">
-            <div class="code__bar">
-              <span>Terminal</span>
-              <button class="code__copy" type="button" data-copy="git clone https://github.com/tokenmonitor/token_monitor.git&#10;cd token_monitor&#10;make -C macos build">Copy</button>
-            </div>
-<pre><code><span class="c-dim">$</span> git clone https://github.com/tokenmonitor/token_monitor.git
-<span class="c-dim">$</span> cd token_monitor
-<span class="c-dim">$</span> make -C macos build</code></pre>
-          </div>
-        </article>
-
-        <article class="install__card" data-reveal data-spot style="--d:160ms">
-          <span class="label">First launch</span>
-          <h3>Add your accounts</h3>
-          <p>Open TokenMon from the menu bar or system tray. Select a provider and follow its sign-in instructions. Usage appears after the first refresh.</p>
-          <div class="signed">
-            <span class="signed__check"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-            <span>Signed in as <b>you@example.com</b></span>
-          </div>
-        </article>
+    <section class="install in" id="install">
+      <div class="ledge">
+        <button class="bot" id="greeter" type="button" aria-label="Say hello to the TokenMon character">
+          <svg viewBox="28 23 144 154" aria-hidden="true">
+            <path class="bot-body" d="M30 100C30 52 60 25 100 25s70 27 70 75v57c0 10-8 18-18 18h-10c-8 0-13-11-42-11s-34 11-42 11H48c-10 0-18-8-18-18Z"/>
+            <rect class="bot-visor" x="46" y="58" width="108" height="56" rx="28"/>
+            <g class="bot-eyes"><g class="bot-blink"><circle class="bot-eye" cx="78" cy="86" r="12"/><circle class="bot-eye" cx="122" cy="86" r="12"/></g></g>
+          </svg>
+        </button>
       </div>
-    </section>
-
-    <!-- Closing CTA -->
-    <section class="closer container">
-      <div class="closer__inner" data-reveal>
-        <img src="assets/app-icon.png" alt="" width="112" height="112" class="closer__icon">
-        <h2>Download TokenMon</h2>
-        <div class="cta">
-          <div class="dlopts">
-            <a class="btn btn--primary" href="support.html?download=mac">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.37 12.6c-.02-2.3 1.88-3.4 1.96-3.46-1.07-1.56-2.73-1.78-3.32-1.8-1.41-.14-2.76.83-3.48.83-.72 0-1.82-.81-3-.79-1.54.02-2.96.9-3.76 2.28-1.6 2.78-.41 6.9 1.15 9.16.76 1.1 1.67 2.34 2.86 2.3 1.15-.05 1.58-.74 2.97-.74 1.38 0 1.77.74 2.98.72 1.24-.02 2.02-1.12 2.77-2.23.87-1.28 1.23-2.52 1.25-2.58-.03-.01-2.4-.92-2.42-3.66ZM14.1 5.84c.63-.77 1.06-1.83.94-2.89-.91.04-2.02.61-2.67 1.37-.58.67-1.1 1.76-.96 2.8 1.02.08 2.06-.52 2.69-1.28Z"/></svg>
-              Download for macOS
-            </a>
-            <a class="btn btn--ghost" href="support.html?download=windows">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 5.5 10.5 4.4v7.1H3V5.5Zm8.5-1.2L21 3v8.5h-9.5V4.3ZM3 12.5h7.5v7.1L3 18.5v-6Zm8.5 0H21V21l-9.5-1.3v-7.2Z"/></svg>
-              Download for Windows
-            </a>
-            <a class="btn btn--ghost" href="support.html?download=linux">
-              <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m6 9 3 3-3 3m7 0h4"/></svg>
-              Download for Linux
-            </a>
-          </div>
-          <a class="btn btn--ghost" href="https://github.com/tokenmonitor/token_monitor">View on GitHub</a>
-          <a class="btn btn--ghost" href="support.html">Support TokenMon</a>
+      <div class="card" id="installCard">
+        <h2>Take him home</h2>
+        <p class="mid">Open TokenMon from your menu bar or system tray, sign in to a provider, and your usage appears after the first refresh.</p>
+        <div class="get" data-downloads>
+          <a class="btn" data-os="mac" href="support.html?download=mac">Download for macOS</a>
+          <a class="btn btn--alt" data-os="windows" href="support.html?download=windows">Download for Windows</a>
+          <a class="btn btn--alt" data-os="linux" href="support.html?download=linux">Download for Linux</a>
         </div>
+        <p class="mid small">macOS 14 or later, Windows 10 or 11, and Linux. Or <a class="link" href="https://github.com/tokenmonitor/token_monitor#build-from-source">build it from source</a>.</p>
       </div>
     </section>
   </main>
 
   <footer class="footer">
-    <div class="footer__inner container">
-      <a class="brand" href="#top">
-        <svg class="brand__mark" viewBox="0 0 200 200" aria-hidden="true"><use href="#mascot"/></svg>
-        <span>TokenMon</span>
-      </a>
+    <div class="in">
       <p>Free and open source under the MIT License.</p>
-      <nav aria-label="Footer">
-        <a href="https://github.com/tokenmonitor/token_monitor">GitHub</a>
-        <a href="https://github.com/tokenmonitor/token_monitor/releases">Releases</a>
-        <a href="support.html">Support TokenMon</a>
-        <a href="https://github.com/tokenmonitor/token_monitor/blob/main/SECURITY.md">Security</a>
-        <a href="https://github.com/tokenmonitor/token_monitor/blob/main/LICENSE">License</a>
-      </nav>
+      <a href="https://github.com/tokenmonitor/token_monitor">GitHub</a>
+      <a href="https://github.com/tokenmonitor/token_monitor/releases">Releases</a>
+      <a href="https://github.com/tokenmonitor/token_monitor/blob/master/SECURITY.md">Security</a>
+      <a href="https://github.com/tokenmonitor/token_monitor/blob/master/LICENSE">License</a>
+      <a href="support.html">Support TokenMon</a>
     </div>
   </footer>
 
-  <!-- Shared mascot symbols -->
-  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-    <symbol id="mascot" viewBox="0 0 200 200">
-      <path d="M30 100C30 52 60 25 100 25s70 27 70 75v57c0 10-8 18-18 18h-10c-8 0-13-11-42-11s-34 11-42 11H48c-10 0-18-8-18-18Z" fill="currentColor"/>
-      <rect x="46" y="72" width="108" height="56" rx="28" fill="var(--mascot-visor, #fff)"/>
-      <circle cx="78" cy="100" r="12" fill="currentColor"/>
-      <circle cx="122" cy="100" r="12" fill="currentColor"/>
-    </symbol>
-    <symbol id="mascot-mono" viewBox="0 0 200 200">
-      <path fill-rule="evenodd" fill="currentColor" d="M30 100C30 52 60 25 100 25s70 27 70 75v57c0 10-8 18-18 18h-10c-8 0-13-11-42-11s-34 11-42 11H48c-10 0-18-8-18-18ZM74 72a28 28 0 0 0 0 56h52a28 28 0 0 0 0-56Z"/>
-      <circle cx="78" cy="100" r="13" fill="currentColor"/>
-      <circle cx="122" cy="100" r="13" fill="currentColor"/>
-    </symbol>
-  </svg>
-
-  <script src="demo.js?v=20261228"></script>
+  <script src="demo.js?v=20261229"></script>
   <script src="os-detect.js?v=20261223"></script>
-  <script src="main.js?v=20261228"></script>
+  <script src="jump.js?v=20261229"></script>
+  <script src="mascot.js?v=20261229"></script>
+  <script src="main.js?v=20261229"></script>
 </body>
 </html>

@@ -1,264 +1,209 @@
+// Home page: sample charts, the character and the visitor's own download button.
 (() => {
   "use strict";
 
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
-  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const text = (el, lead, rest) => el.replaceChildren(Object.assign(document.createElement("b"), { textContent: lead }), " " + rest);
 
-  // Provider cards: pool name and windows as each provider's panel shows them (sample values).
-  const PROVIDER_CARDS = [
-    { name: "Claude", logo: "claude.svg", color: "var(--claude)", pool: "Mixed",
-      text: "Five-hour and weekly limits, plus Claude Code cost estimates.",
-      windows: [["5-Hour Window", 18], ["Weekly", 42]] },
-    { name: "ChatGPT", logo: "chatgpt.svg", color: "var(--chatgpt)", pool: "Mixed",
-      text: "Codex limits vary by plan. This example shows both windows.",
-      windows: [["5-Hour Window", 63], ["Weekly", 31]] },
-    { name: "Grok", logo: "grok.png", color: "var(--grok)", pool: "Weekly",
-      text: "With The X Subscription, Grok, Grok Bot and Grok Build draw on one weekly pool.",
-      segments: [["Grok", 14, "#1c61d1"], ["Grok Bot", 33, "#668cd1"], ["Grok Build", 19, "#8cc7ff"]] },
-    { name: "Grok Bot", logo: "grokbot.svg", color: "var(--grokbot)", pool: "Weekly",
-      text: "Weekly bot usage.",
-      windows: [["Weekly", 21]] },
-    { name: "Gemini", logo: "gemini.svg", color: "var(--gemini)", pool: "Mixed",
-      text: "Usage by model group from the Antigravity CLI.",
-      windows: [["5-Hour Window", 0], ["Weekly", 12]] },
-    { name: "OpenCode Go", logo: "opencode.svg", color: "var(--opencode)", pool: "Mixed",
-      text: "5-hour, weekly and monthly limits.",
-      windows: [["5-Hour", 12], ["Weekly", 38], ["Monthly", 22]] },
-  ];
-
-  /* ---------- Nav ---------- */
-  const nav = $("#nav");
-  const onScroll = () => nav.classList.toggle("is-scrolled", window.scrollY > 8);
-  onScroll();
-  window.addEventListener("scroll", onScroll, { passive: true });
-
-  // Download dropdown in the nav: close on outside click or Escape.
-  const dlMenu = $("#dlMenu");
-  if (dlMenu) {
-    document.addEventListener("click", (e) => { if (!dlMenu.contains(e.target)) dlMenu.open = false; });
-    document.addEventListener("keydown", (e) => { if (e.key === "Escape") dlMenu.open = false; });
-  }
-
-  /* ---------- Download buttons: the visitor's OS first and highlighted ---------- */
-  // Markup defaults to macOS; on Windows or Linux that button takes the primary style and goes first.
-  if (window.TokenMonOS) {
-    const os = window.TokenMonOS.detectPlatform(navigator.userAgentData && navigator.userAgentData.platform, navigator.userAgent);
-    const platformOf = (a) => (/[?&]download=(\w+)/.exec(a.getAttribute("href") || "") || [])[1];
-    if (os) {
-      $$(".dlopts, .dlmenu__list").forEach((group) => {
-        const links = $$(":scope > a[href*='download=']", group).map((a) => ({ el: a, platform: platformOf(a) }));
-        if (!links.some((l) => l.platform === os)) return;
-        const anchor = links[links.length - 1].el.nextSibling;
-        window.TokenMonOS.orderForPlatform(links, os).forEach((l) => {
-          group.insertBefore(l.el, anchor);
-          if (l.el.classList.contains("btn")) {
-            l.el.classList.toggle("btn--primary", l.platform === os);
-            l.el.classList.toggle("btn--ghost", l.platform !== os);
-          }
-        });
+  /* ---------- Download buttons: the visitor's OS first ---------- */
+  const NAMES = { mac: "macOS", windows: "Windows", linux: "Linux" };
+  const os = window.TokenMonOS.detectPlatform(navigator.userAgentData && navigator.userAgentData.platform, navigator.userAgent);
+  if (os) {
+    $("#navDownload").href = `support.html?download=${os}`;
+    for (const group of $$("[data-downloads]")) {
+      const links = $$("a", group);
+      const order = window.TokenMonOS.orderForPlatform(links.map((a) => ({ platform: a.dataset.os })), os).map((l) => l.platform);
+      // The first link in each group is the button; the others follow in order.
+      links.forEach((a, i) => {
+        a.dataset.os = order[i];
+        a.href = `support.html?download=${order[i]}`;
+        a.textContent = (a.classList.contains("btn") ? "Download for " : "") + NAMES[order[i]];
       });
     }
   }
 
-  /* ---------- Marquee ---------- */
-  const marqueeRow = $("#marqueeRow");
-  const chipList = PROVIDER_CARDS.map(p => [p.name, p.logo, p.color]);
-  const chips = chipList
-    .map(([n, logo, c]) => `<span class="chip" style="--c:${c}"><img src="assets/logos/${logo}" alt="" draggable="false">${n}</span>`)
-    .join("");
-  // The row scrolls by half its width, so each half repeats the list to outrun wide screens.
-  marqueeRow.innerHTML = chips + chips.replace(/class="chip"/g, 'class="chip" aria-hidden="true"').repeat(5);
+  /* ---------- Hero: peekaboo ---------- */
+  const ledge = $("#heroLedge"), peeker = $("#heroBot");
+  const SPOTS = ["24%", "66%", "44%", "82%"];
+  let seat = 0, ducking = false;
+  const past = () => !calm.matches && ledge.getBoundingClientRect().bottom < 60;
+  const settle = () => peeker.classList.toggle("is-away", ducking || past());
+  peeker.addEventListener("click", () => {
+    if (ducking) return;
+    ducking = true;
+    settle();
+    setTimeout(() => {
+      seat = (seat + 1) % SPOTS.length;
+      ledge.style.setProperty("--spot", SPOTS[seat]);
+      setTimeout(() => { ducking = false; settle(); }, 220);
+    }, 380);
+  });
+  addEventListener("scroll", settle, { passive: true });
 
-  /* ---------- Provider grid ---------- */
-  const meter = (label, pct) => `
-    <div class="prov__win">
-      <div class="prov__win-row"><span>${label}</span><b>${pct}%</b></div>
-      <div class="prov__bar"><i style="--w:${pct}%"></i></div>
-    </div>`;
-  const segments = (segs) => {
-    const used = segs.reduce((a, [, v]) => a + v, 0);
-    return `
-      <div class="prov__win">
-        <div class="prov__win-row"><span>Weekly pool</span><b>${used}%</b></div>
-        <div class="prov__segs">${segs.map(([, v, c]) => `<i style="--w:${v}%;--sc:${c}"></i>`).join("")}</div>
-        <div class="prov__legend">${segs.map(([n, v, c]) => `<span><i style="--sc:${c}"></i>${n} ${v}%</span>`).join("")}</div>
-      </div>`;
-  };
-  $("#providerGrid").innerHTML = PROVIDER_CARDS.map((p, i) => `
-    <article class="prov" data-reveal style="--c:${p.color};--d:${(i % 3) * 70}ms">
-      <div class="prov__head">
-        <span class="prov__logo"><img src="assets/logos/${p.logo}" alt="" draggable="false"></span>
-        <div class="prov__id"><h3>${p.name}</h3><small>${p.pool}</small></div>
-      </div>
-      <p>${p.text}</p>
-      <div class="prov__wins">${p.segments ? segments(p.segments) : p.windows.map(([l, v]) => meter(l, v)).join("")}</div>
-    </article>`).join("");
-
-  /* ---------- Overview hourly chart (6am to 10pm, stacked like the app) ---------- */
-  const SERIES = [["Grok", "var(--grok)"], ["Claude", "var(--claude)"], ["Go", "var(--opencode)"]];
-  let seed = 7;
-  const rand = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280);
-  const hourRows = [];
-  for (let h = 6; h <= 22; h++) {
-    const busy = Math.exp(-Math.pow((h - 14) / 3.8, 2));
-    hourRows.push(SERIES.map((_, k) => (busy > 0.07 ? busy * (0.45 + rand()) * (1 - k * 0.14) : 0)));
+  /* ---------- Daily budget: the app's own rules (tokenmon-ui common.rs) ---------- */
+  const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+  const SPENT = [21, 19, 20], TODAY = 2, SHARE = 100 / 7;
+  const used = SPENT.reduce((a, b) => a + b), rate = used / SPENT.length;
+  // Usage: overspend pours into the days ahead, last day first.
+  const eaten = DAYS.map(() => 0);
+  for (let i = 6, left = used - SHARE * SPENT.length; i > TODAY; i--) {
+    eaten[i] = Math.min(SHARE, left);
+    left -= eaten[i];
   }
-  const maxHour = Math.max(...hourRows.map((r) => r.reduce((a, b) => a + b, 0)));
-  const AXIS = { 6: "6", 9: "9", 12: "12", 15: "3", 18: "6", 22: "10" };
-  $("#hourly").innerHTML = hourRows.map((acts, k) => {
-    const total = acts.reduce((a, b) => a + b, 0);
-    const fill = total ? Math.max(4, (total / maxHour) * 100) : 0;
-    const segs = acts.map((a, j) => (a ? `<b style="--c:${SERIES[j][1]};flex:${a.toFixed(3)}"></b>` : "")).join("");
-    return `<div class="viz-hours__col">
-      <div class="viz-hours__stem">${fill ? `<div class="viz-hours__fill" style="height:${fill.toFixed(1)}%;--i:${k * 35}ms">${segs}</div>` : "<span></span>"}</div>
-      <small>${AXIS[k + 6] ?? ""}</small>
-    </div>`;
-  }).join("");
-  $("#hourlyLegend").innerHTML = SERIES.map(([n, c]) => `<span><i style="--c:${c}"></i>${n}</span>`).join("");
-
-  /* ---------- Daily Budget visual: Usage | Forecast (same rules as the app) ---------- */
-  const BUDGET_DAYS = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
-  const BUDGET = [21, 19, 20]; // three days in, ~17% over pace
-  const daily = 100 / 7;
-  const spent = BUDGET.reduce((a, b) => a + b, 0);
-  const earned = daily * BUDGET.length;
-  const overflow = Math.max(0, spent - earned);
-  const pctLabel = (p) => `${Math.max(0, Math.round(p))}%`;
-  const pour = (() => {
-    const future = BUDGET_DAYS.length - BUDGET.length;
-    const bars = Array.from({ length: future }, () => ({ eaten: 0, free: daily }));
-    let left = overflow;
-    for (let i = bars.length - 1; i >= 0; i--) {
-      const eaten = Math.min(daily, left);
-      left -= eaten;
-      bars[i] = { eaten, free: daily - eaten };
-    }
-    return bars;
-  })();
-  let budgetMode = "forecast";
-  const budgetViz = $("#budgetViz");
-  const renderBudgetViz = () => {
-    const stems = BUDGET_DAYS.map((d, i) => {
-      const measured = BUDGET[i];
-      if (measured !== undefined) {
-        const h = Math.min(100, Math.max(9, (measured / daily) * 100));
-        return `<div class="viz-budget__day">
-          <div class="viz-budget__track"><i style="--h:${h}%;--i:${i * 60}ms"></i></div>
-          <b>${pctLabel(measured)}</b><small>${d}</small>
-        </div>`;
-      }
-      const f = pour[i - BUDGET.length];
-      if (budgetMode === "usage") {
-        return `<div class="viz-budget__day is-future">
-          <div class="viz-budget__track"></div>
-          <b>0%</b><small>${d}</small>
-        </div>`;
-      }
-      const clear = f.eaten <= 0.05;
-      const tone = clear ? "" : (f.free <= 0.05 ? "risk" : "warning");
-      const h = f.eaten > 0.05 ? Math.min(100, Math.max(9, (f.eaten / daily) * 100)) : 0;
-      const tip = clear
-        ? `Full ${pctLabel(daily)} allowance free`
-        : `${pctLabel(f.eaten)} used by earlier days · ${pctLabel(f.free)} left`;
-      return `<div class="viz-budget__day is-future${tone ? ` ${tone}` : ""}" title="${tip}">
-        <div class="viz-budget__track">${h ? `<i class="is-pour" style="--h:${h}%;--i:${i * 60}ms;--pour:${tone === "risk" ? "var(--risk)" : "var(--warning)"}"></i>` : ""}</div>
-        <b${clear ? ' style="opacity:0.5"' : ""}>${pctLabel(f.eaten)}</b><small>${d}</small>
-      </div>`;
-    }).join("");
-    budgetViz.innerHTML = `
-      <div class="viz-budget__head">
-        <span>Daily budget</span><b>${daily.toFixed(1)}%</b>
-        <span class="viz-budget__mode" role="group" aria-label="Budget view">
-          <button type="button" data-budget-view="usage" aria-pressed="${budgetMode === "usage"}">Usage</button>
-          <button type="button" data-budget-view="forecast" aria-pressed="${budgetMode === "forecast"}">Forecast</button>
-        </span>
-      </div>
-      <div class="viz-budget__stems">${stems}</div>
-      <div class="viz-budget__foot">Over by ${overflow.toFixed(1)}%: ease off to last all week</div>`;
+  // Forecast: does the week's allowance last through that day at the average use so far?
+  const reach = (i) => used + rate * (i - TODAY);
+  const MARK = {
+    good: '<path d="M3 8.5 6.5 12 13 4.5"/>',
+    risk: '<path d="M4 4l8 8M12 4l-8 8"/>',
   };
-  renderBudgetViz();
-  budgetViz.addEventListener("click", (e) => {
-    const btn = e.target.closest("[data-budget-view]");
-    if (!btn || btn.getAttribute("aria-pressed") === "true") return;
-    budgetMode = btn.dataset.budgetView;
-    const wasIn = budgetViz.closest(".card")?.classList.contains("is-in");
-    renderBudgetViz();
-    if (wasIn) budgetViz.querySelectorAll(".viz-budget__track i").forEach((el) => { el.style.transform = "scaleY(1)"; });
+  const SPENT_TEXT = [
+    "You used 21%. That’s 6.7% over the day’s share.",
+    "You used 19%, another 4.7% over.",
+    "Today: 20% used, so you’re 17.1% over for the week. Time to ease off.",
+  ];
+  let view = "forecast", day = TODAY;
+  const tone = (i) => view === "forecast" ? (reach(i) <= 100 ? "good" : "risk")
+    : eaten[i] > SHARE - 0.05 ? "risk" : eaten[i] > 0.05 ? "warning" : "good";
+  const dayText = (i) => {
+    if (i <= TODAY) return SPENT_TEXT[i];
+    if (view === "forecast") return `${tone(i) === "good" ? "On track" : "At risk"}. At about ${rate}% a day, you’d reach ${reach(i)}% of the week’s allowance.`;
+    if (tone(i) === "good") return "Still clear. The full 14.3% is yours.";
+    if (tone(i) === "risk") return "All 14.3% is already used by earlier days.";
+    return `${eaten[i].toFixed(1)}% is already used by earlier days, with ${(SHARE - eaten[i]).toFixed(1)}% left.`;
+  };
+  const dayButtons = DAYS.map((name, i) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "day";
+    button.innerHTML = `<span class="day__tube"><i></i></span><span class="day__value"></span><span class="day__name">${name.slice(0, 3)}</span>`;
+    const pick = () => { day = i; drawDays(); };
+    button.addEventListener("click", pick);
+    button.addEventListener("pointerenter", pick);
+    return button;
   });
+  function drawDays() {
+    const forecast = view === "forecast";
+    dayButtons.forEach((button, i) => {
+      const ahead = i > TODAY;
+      button.setAttribute("aria-pressed", String(i === day));
+      button.setAttribute("aria-label", `${DAYS[i]}. ${dayText(i)}`);
+      button.style.setProperty("--fill", ahead && !forecast ? `${eaten[i] / SHARE * 100}%` : "100%");
+      button.style.setProperty("--c", ahead ? `color-mix(in srgb, var(--${tone(i)}) 27%, var(--well))` : "var(--claude)");
+      button.style.setProperty("--tone", ahead ? `var(--${tone(i)})` : "var(--ink)");
+      const value = $(".day__value", button);
+      if (ahead && forecast) value.innerHTML = `<svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${MARK[tone(i)]}</svg>`;
+      else value.textContent = `${Math.round(ahead ? eaten[i] : SPENT[i])}%`;
+    });
+    text($("#dayText"), DAYS[day], dayText(day));
+    for (const button of $$("#budgetView button")) button.setAttribute("aria-pressed", String(button.dataset.view === view));
+  }
+  $("#days").replaceChildren(...dayButtons);
+  for (const button of $$("#budgetView button")) button.addEventListener("click", () => { view = button.dataset.view; drawDays(); });
+  drawDays();
 
-  /* ---------- Reveal on scroll ---------- */
-  const countUp = (el) => {
-    const target = parseFloat(el.dataset.count);
-    const prefix = el.dataset.prefix || "";
-    const decimals = (el.dataset.count.split(".")[1] || "").length;
-    if (reduceMotion) { el.textContent = prefix + target.toFixed(decimals); return; }
-    const start = performance.now();
-    const dur = 1400;
-    const step = (t) => {
-      const k = Math.min(1, (t - start) / dur);
-      const eased = 1 - Math.pow(1 - k, 4);
-      el.textContent = prefix + (target * eased).toFixed(decimals);
-      if (k < 1) requestAnimationFrame(step);
+  /* ---------- Usage today: he jumps to the hour you point at ---------- */
+  // Tokens by hour, 6am to 10pm: Grok, Claude, OpenCode Go.
+  const HOURS = [[0, 0, 0], [0, 0, 0], [1, 0, 0], [5, 2, 0], [7, 4, 1], [3, 3, 2], [2, 6, 0], [6, 5, 1], [9, 3, 0], [4, 7, 2], [2, 4, 1], [1, 2, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]];
+  const SERIES = [["Grok", "var(--grok)"], ["Claude", "var(--claude)"], ["OpenCode Go", "var(--opencode)"]];
+  const AXIS = { 0: "6am", 3: "9am", 6: "12pm", 9: "3pm", 12: "6pm", 16: "10pm" };
+  const sums = HOURS.map((parts) => parts.reduce((a, b) => a + b));
+  const most = Math.max(...sums), busiest = sums.indexOf(most);
+  const tops = sums.map((n) => Math.max(3, n / most * 250));
+  const clock = (i) => `${(i + 5) % 12 + 1}${i < 6 ? "am" : "pm"}`;
+  const split = (i) => !sums[i] ? "No tokens used."
+    : SERIES.map(([name], k) => [name, Math.round(HOURS[i][k] / sums[i] * 100)]).filter(([, share]) => share).map(([name, share]) => `${name} ${share}%`).join(", ")
+      + (i === busiest ? ". The busiest hour of the day." : ".");
+
+  const chart = $("#hours"), walker = $("#walker"), pose = walker.firstElementChild;
+  // Until you point at an hour he waits on the ground beside the towers.
+  const spot = (i) => i < 0 ? { x: 13.6 / HOURS.length, y: 0 } : { x: (i + 0.5) / HOURS.length, y: tops[i] - 1 };
+  let hour = -1, here = spot(-1), frame = 0;
+  const stand = ({ x, y }, how = "none") => {
+    here = { x, y };
+    walker.style.left = `${x * 100}%`;
+    walker.style.bottom = `${y}px`;
+    pose.style.transform = how;
+  };
+  function jump(to) {
+    cancelAnimationFrame(frame);
+    if (calm.matches) return stand(to);
+    const width = chart.clientWidth, from = here;
+    const path = window.TokenMonJump.arc(from, to, width, (walker.offsetWidth + $(".hour__tower", chart).offsetWidth) / 2, tops);
+    // Even speed along the path.
+    const run = [0];
+    for (let j = 1; j < path.length; j++) run[j] = run[j - 1] + Math.hypot((path[j].x - path[j - 1].x) * width, path[j].y - path[j - 1].y);
+    const length = run.at(-1), air = Math.min(900, 330 + length * 0.75), way = Math.sign(to.x - from.x), start = performance.now();
+    let j = 0;
+    const step = (now) => {
+      const t = Math.max(0, (now - start) / air);
+      if (t < 1) {
+        const gone = length * (t + t * t * (3 - 2 * t)) / 2;
+        while (j < path.length - 2 && run[j + 1] < gone) j++;
+        const k = Math.min(1, (gone - run[j]) / (run[j + 1] - run[j] || 1)), a = path[j], b = path[j + 1];
+        const stretch = Math.min(1, 6 * t, 6 * (1 - t));
+        stand({ x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k }, `rotate(${6 * way * Math.sin(2 * Math.PI * t)}deg) scale(${1 - 0.14 * stretch}, ${1 + 0.08 * stretch})`);
+      } else {
+        // A small squash as he lands.
+        const landed = Math.min(1, (t - 1) * air / 200), squash = Math.sin(Math.PI * landed) * 0.12;
+        stand(to, landed < 1 ? `scale(${1 + squash}, ${1 - squash})` : "none");
+        if (landed === 1) return;
+      }
+      frame = requestAnimationFrame(step);
     };
-    requestAnimationFrame(step);
+    frame = requestAnimationFrame(step);
+  }
+  const point = (i) => {
+    if (i === hour) return;
+    hour = i;
+    if (i < 0) text($("#hourText"), `Busiest at ${clock(busiest)}.`, "Point at an hour to see how it splits.");
+    else text($("#hourText"), clock(i), split(i));
+    jump(spot(i));
   };
+  $("#hourBars").replaceChildren(...HOURS.map((parts, i) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "hour";
+    button.setAttribute("aria-label", `${clock(i)}. ${split(i)}`);
+    button.innerHTML = `<span class="hour__tower" style="--h:${tops[i]}px">${sums[i] ? parts.map((n, k) => `<i style="flex:${n};--c:${SERIES[k][1]}"></i>`).join("") : ""}</span>`;
+    button.addEventListener("click", () => point(i));
+    button.addEventListener("focus", () => point(i));
+    button.addEventListener("pointerenter", () => point(i));
+    return button;
+  }));
+  $("#hourAxis").replaceChildren(...HOURS.map((_, i) => Object.assign(document.createElement("span"), { textContent: AXIS[i] || "" })));
+  chart.addEventListener("pointerleave", () => point(-1));
+  stand(here);
 
-  const revealer = new IntersectionObserver((entries) => {
-    entries.forEach((entry) => {
-      if (!entry.isIntersecting) return;
-      const target = entry.target;
-      target.classList.add("is-in");
-      // Drop the stagger once revealed so hover responds immediately.
-      const delay = parseFloat(getComputedStyle(target).getPropertyValue("--d")) || 0;
-      setTimeout(() => target.style.setProperty("--d", "0ms"), delay + 950);
-      $$("[data-count]", entry.target).forEach(countUp);
-      revealer.unobserve(entry.target);
-    });
-  }, { threshold: 0.15, rootMargin: "0px 0px -40px 0px" });
-  $$("[data-reveal]").forEach((el) => revealer.observe(el));
-
-  /* ---------- Card spotlight ---------- */
-  $$("[data-spot]").forEach((el) => {
-    el.addEventListener("pointermove", (e) => {
-      const r = el.getBoundingClientRect();
-      el.style.setProperty("--mx", `${e.clientX - r.left}px`);
-      el.style.setProperty("--my", `${e.clientY - r.top}px`);
-    });
+  /* ---------- Which plan has room ---------- */
+  const PLANS = [["ChatGPT (Codex)", 45], ["Claude", 40], ["Grok", 34]];
+  const rooms = $$("#rooms > div");
+  let room = PLANS.map(([, left]) => left);
+  const drawRooms = () => rooms.forEach((row, i) => {
+    $("b", row).textContent = `${room[i]}% left`;
+    $("i", row).style.setProperty("--w", `${room[i]}%`);
+  });
+  $("#giveTask").addEventListener("click", () => {
+    if (Math.max(...room) < 12) room = PLANS.map(([, left]) => left);
+    const best = room.indexOf(Math.max(...room));
+    room[best] -= 7;
+    drawRooms();
+    $("#helperText").textContent = `Sent to ${PLANS[best][0]}. It had the most left.`;
+    const helper = $("#helper");
+    helper.classList.remove("is-hopping");
+    void helper.offsetWidth;
+    helper.classList.add("is-hopping");
   });
 
-  /* ---------- Mascot eyes follow the pointer ---------- */
-  const bigMascot = $("#bigMascot");
-  const eyes = $$("#eyes .eye");
-  let eyeFrame = 0;
-  window.addEventListener("pointermove", (e) => {
-    if (reduceMotion || eyeFrame) return;
-    eyeFrame = requestAnimationFrame(() => {
-      eyeFrame = 0;
-      const r = bigMascot.getBoundingClientRect();
-      if (r.bottom < 0 || r.top > window.innerHeight) return;
-      const dx = e.clientX - (r.left + r.width / 2);
-      const dy = e.clientY - (r.top + r.height * 0.5);
-      const dist = Math.hypot(dx, dy) || 1;
-      const reach = Math.min(1, dist / 400);
-      const x = (dx / dist) * 9 * reach;
-      const y = (dy / dist) * 5 * reach;
-      eyes.forEach((eye) => { eye.style.transform = `translate(${x}px, ${y}px)`; });
-    });
-  }, { passive: true });
+  /* ---------- Privacy: he sleeps until you come near ---------- */
+  const sleeper = $("#sleeper");
+  for (const type of ["pointerenter", "focus", "click"]) sleeper.addEventListener(type, () => sleeper.classList.add("is-awake"));
+  for (const type of ["pointerleave", "blur"]) sleeper.addEventListener(type, () => sleeper.classList.remove("is-awake"));
 
-  /* ---------- Copy button ---------- */
-  $$("[data-copy]").forEach((btn) => {
-    btn.addEventListener("click", async () => {
-      try {
-        await navigator.clipboard.writeText(btn.dataset.copy);
-        btn.textContent = "Copied";
-        btn.classList.add("is-done");
-      } catch {
-        btn.textContent = "Select & copy";
-      }
-      setTimeout(() => { btn.textContent = "Copy"; btn.classList.remove("is-done"); }, 1800);
-    });
-  });
-
+  /* ---------- Take him home: he rises to meet you ---------- */
+  const greeter = $("#greeter");
+  $("#installCard").addEventListener("pointerenter", () => greeter.classList.add("is-up"));
+  $("#installCard").addEventListener("pointerleave", () => greeter.classList.remove("is-up"));
+  greeter.addEventListener("click", () => greeter.classList.toggle("is-up"));
 })();
