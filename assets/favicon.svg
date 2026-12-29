@@ -3,8 +3,7 @@
     .body { fill: #26252b; }
     .visor { fill: #ffffff; }
     @media (prefers-color-scheme: dark) {
-      .body { fill: #f2f1ee; }
-      .visor { fill: #0d0d10; }
+      path.body { stroke: #f2f1ee; stroke-width: 14; stroke-linejoin: round; paint-order: stroke; }
     }
   </style>
   <path class="body" d="M30 100C30 52 60 25 100 25s70 27 70 75v57c0 10-8 18-18 18h-10c-8 0-13-11-42-11s-34 11-42 11H48c-10 0-18-8-18-18Z"/>

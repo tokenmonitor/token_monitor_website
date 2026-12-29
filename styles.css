@@ -14,9 +14,10 @@
   --warning: light-dark(#a45000, #ffb354);
   --risk: light-dark(#bc252d, #ff7777);
 
-  /* The character */
-  --bot: var(--ink);
-  --visor: var(--card);
+  /* The character: dark in both themes, with a white outline on dark backgrounds */
+  --bot: #1f1e24;
+  --visor: #ffffff;
+  --bot-line: light-dark(transparent, #f2f1ee);
 
   /* Providers: used only in data */
   --claude: rgb(217 120 87 / 0.88);
@@ -120,6 +121,7 @@ input:not([type="radio"]), select {
 .bot { display: block; padding: 0; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .bot svg, .walker svg, .helper svg { width: 100%; height: auto; overflow: visible; }
 .bot-body, .bot-eye { fill: var(--bot); }
+.bot-body { stroke: var(--bot-line); stroke-width: 10; stroke-linejoin: round; paint-order: stroke; }
 .bot-visor { fill: var(--visor); }
 .bot-smile { fill: none; stroke: var(--bot); stroke-width: 6; stroke-linecap: round; opacity: 0; transition: opacity 0.15s; }
 .bot-open { transition: opacity 0.15s; }
@@ -127,8 +129,9 @@ input:not([type="radio"]), select {
 .is-glad .bot-open { opacity: 0; }
 .bot-blink { transform-box: fill-box; transform-origin: center; animation: blink 5s infinite; }
 @keyframes blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(0.08); } }
-/* He stands behind the card below, which hides the rest of him. */
-.ledge { position: relative; height: 104px; margin-bottom: -2px; overflow: hidden; }
+/* He stands behind the card below, which hides the rest of him. The clip cuts only
+   what sinks behind it, so the outline is whole above. */
+.ledge { position: relative; height: 104px; margin-bottom: -2px; clip-path: inset(-8px -8px 0); }
 .ledge .bot { position: absolute; top: 8px; left: var(--spot, 50%); width: 148px; margin-left: -74px; transform: translateY(var(--sink, 4px)); transition: transform 0.32s var(--ease-spring); }
 .ledge .is-glad { --sink: -8px; }
 .ledge .is-away { --sink: 110px; }
@@ -205,7 +208,7 @@ input:not([type="radio"]), select {
 .extras a { white-space: nowrap; }
 
 #mcp .split { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); }
-.privacy { --bot: #f3f2ef; --visor: #17171b; grid-template-columns: minmax(0, 0.6fr) minmax(0, 1.4fr); padding: clamp(32px, 6vw, 76px); border-radius: 28px; background: #17171b; color: #f3f2ef; }
+.privacy { --bot-line: #f3f2ef; grid-template-columns: minmax(0, 0.6fr) minmax(0, 1.4fr); padding: clamp(32px, 6vw, 76px); border-radius: 28px; background: #17171b; color: #f3f2ef; }
 .privacy p { margin-top: 14px; color: #b9b8be; }
 .privacy .bot { width: min(100%, 220px); margin: 0 auto; }
 .privacy .bot-smile { stroke-width: 5; opacity: 1; }
