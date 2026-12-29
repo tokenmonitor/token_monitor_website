@@ -13,7 +13,7 @@
     },
     linux: {
       needs: "Linux with glibc 2.28 or later", where: "Look for it in your system tray.",
-      hint: "Not on one of these distros? The Tar.gz archive works on any supported one.",
+      hint: "Not on one of these distros? The Tar.gz archive works on any with glibc 2.28 or later.",
     },
   };
   const SEATS = { mac: "20%", windows: "50%", linux: "80%" };
