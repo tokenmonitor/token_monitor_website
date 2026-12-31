@@ -260,7 +260,6 @@ async function load() {
       await daily(from || local[0], to || local[1], ticket);
       if (ticket!==loads) return;
       community(ticket);
-      badge("");
       if (!data.length) notice("No reports in this period yet.", action("Join", () => get("join").click()));
       else if (me && !mine(metric)) notice("No reports for your ID in this period. Showing public standings.", action("Refresh", load));
       else notice("");
@@ -272,7 +271,6 @@ async function load() {
         get("trend").hidden = true;
         get("range").hidden = false;
         models(null, null, null);
-        badge("Offline");
         notice("Live standings are unavailable. Check back later.", Object.assign(node("a","Explore sample data"),{href:"/leaderboard?preview"}));
         return;
       }
@@ -288,16 +286,11 @@ async function load() {
     trend(sampleDays(local[0], local[1], data), local[0], local[1]);
     me = data[6].id;
     models(...sampleModels(data));
-    badge("Preview");
     notice("Sample data only. Nothing is published.", Object.assign(node("a","Back to live data"),{href:"/leaderboard"}));
   }
   render();
 }
 
-function badge(text) {
-  get("badge").textContent = text;
-  get("badge").hidden = !text;
-}
 function notice(text, next) {
   get("notice").textContent = text;
   if (next) get("notice").append(" ", next);
@@ -590,7 +583,6 @@ function init() {
   if (/^[a-f0-9]{16}$/.test(fragment.get("me"))) me = fragment.get("me");
   if (fragment.has("profile")) {
     history.replaceState(null,"",location.pathname);
-    badge("Settings");
     notice("This link is obsolete. To change your public nickname, use Settings → Data in the latest TokenMon.");
     return;
   }
