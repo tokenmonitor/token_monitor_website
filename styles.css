@@ -109,6 +109,10 @@ input:not([type="radio"]), select {
 .nav { display: flex; align-items: center; gap: 28px; min-height: 84px; }
 .nav a { font-size: 15px; font-weight: 500; text-decoration: none; }
 .nav .brand { margin-right: auto; font-size: 18px; font-weight: 600; letter-spacing: -0.02em; }
+.nav .brand:has(+ .ver:not([hidden])) { margin-right: 0; }
+/* The newest version beside the brand; latest-version.js fills it. Colours come from the theme tokens. */
+.nav .ver { margin: 0 auto 0 -16px; padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; color: var(--mid); font-size: 13px; font-weight: 500; line-height: 1.4; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.nav .ver:hover { color: var(--ink); border-color: var(--edge); }
 .nav [aria-current="page"] { text-decoration: underline; text-underline-offset: 8px; text-decoration-thickness: 2px; }
 .nav .btn { min-height: 44px; padding: 0 20px; font-weight: 600; }
 .icon { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 22px; background: none; color: var(--ink); cursor: pointer; }
@@ -515,6 +519,7 @@ input:not([type="radio"]), select {
 @media (max-width: 680px) {
   .nav { gap: 8px; }
   .nav .opt { display: none; }
+  .nav .ver { margin-left: 0; }
   .names { grid-template-columns: repeat(2, auto); justify-content: start; column-gap: 48px; }
   .section { padding-top: 80px; }
   .extras { grid-template-columns: minmax(0, 1fr); }
