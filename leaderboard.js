@@ -169,6 +169,7 @@ let provider = "claude", modelRows = [];
 const utc = text => new Date(text+"T00:00:00Z");
 const span = r => r ? Math.round((utc(r[1]) - utc(r[0])) / 864e5) + 1 : 7;
 
+get("days").textContent = Range.dayNote(new Date());
 const menu = get("period");
 menu.append(...Range.PERIODS.map(([key, title]) => new Option(title, key)));
 

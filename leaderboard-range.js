@@ -67,6 +67,20 @@
     return r[0] <= r[1] && r[1] <= iso(t) && r[0] >= EPOCH ? r : null;
   }
 
+  // The line beside the dates: they are UTC dates and, for a visitor whose
+  // clock differs, when the current one started by it. `timeZone` and
+  // `hourCycle` default to the visitor's own.
+  function dayNote(now, timeZone, hourCycle) {
+    var cycle = hourCycle || new Intl.DateTimeFormat(undefined, { hour: "numeric" }).resolvedOptions().hourCycle;
+    var clock = function (hours) {
+      return new Intl.DateTimeFormat("en", { timeZone: timeZone, hour: "numeric", minute: "2-digit", hourCycle: hours })
+        .format(new Date(iso(now) + "T00:00:00Z"));
+    };
+    var note = "Days are in UTC.";
+    if (clock("h23") === "00:00") return note;
+    return note + " Today started at " + clock(cycle === "h23" || cycle === "h24" ? "h23" : "h12") + " your time.";
+  }
+
   // The selection in a page URL's search string, falling back to the default.
   function fromSearch(search) {
     var q = new URLSearchParams(search);
@@ -88,5 +102,5 @@
     return q;
   }
 
-  return { PERIODS: PERIODS, DEFAULT: DEFAULT, CUSTOM_START: CUSTOM_START, known: known, iso: iso, parse: parse, range: range, fromSearch: fromSearch, params: params };
+  return { PERIODS: PERIODS, DEFAULT: DEFAULT, CUSTOM_START: CUSTOM_START, known: known, iso: iso, parse: parse, range: range, dayNote: dayNote, fromSearch: fromSearch, params: params };
 });
