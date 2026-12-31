@@ -53,6 +53,29 @@ test("query parameters omit the default period", () => {
   assert.equal(r.params({ period: "custom", from: "2026-01-01", to: "2026-01-31" }).toString(), "period=custom&from=2026-01-01&to=2026-01-31");
 });
 
+// Narrow no-break spaces come and go with the ICU version.
+const note = (at, zone, cycle) => r.dayNote(new Date(at), zone, cycle).replace(/\s/g, " ");
+
+test("the day note says when the current UTC day started by the visitor's clock", () => {
+  assert.equal(note("2026-07-15T12:00:00Z", "America/Los_Angeles", "h12"), "Days are in UTC. Today started at 5:00 PM your time.");
+  assert.equal(note("2026-07-15T12:00:00Z", "Asia/Tokyo", "h23"), "Days are in UTC. Today started at 09:00 your time.");
+  assert.equal(note("2026-07-15T12:00:00Z", "Asia/Kolkata", "h12"), "Days are in UTC. Today started at 5:30 AM your time.");
+  assert.equal(note("2026-07-15T12:00:00Z", "America/St_Johns", "h23"), "Days are in UTC. Today started at 21:30 your time.");
+});
+
+test("the day note follows a DST change", () => {
+  assert.equal(note("2026-03-07T12:00:00Z", "America/New_York", "h12"), "Days are in UTC. Today started at 7:00 PM your time.");
+  assert.equal(note("2026-03-09T12:00:00Z", "America/New_York", "h12"), "Days are in UTC. Today started at 8:00 PM your time.");
+  // The clocks go forward at 07:00 UTC, after the day has started.
+  assert.equal(note("2026-03-08T12:00:00Z", "America/New_York", "h12"), "Days are in UTC. Today started at 7:00 PM your time.");
+});
+
+test("a visitor on UTC gets no time", () => {
+  assert.equal(note("2026-07-15T12:00:00Z", "UTC", "h12"), "Days are in UTC.");
+  assert.equal(note("2026-01-15T12:00:00Z", "Europe/London", "h23"), "Days are in UTC.");
+  assert.equal(note("2026-07-15T12:00:00Z", "Europe/London", "h23"), "Days are in UTC. Today started at 01:00 your time.");
+});
+
 test("every listed period except custom resolves", () => {
   for (const [period] of r.PERIODS) {
     if (period !== "custom") assert.ok(r.range(period, "", "", day("2026-03-31")), period);
