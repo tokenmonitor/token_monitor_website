@@ -12,12 +12,14 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261229">
+  <link rel="stylesheet" href="styles.css?v=20261231">
   <script src="theme.js?v=20261229"></script>
+  <script src="latest-version.js?v=20261231" defer></script>
 </head>
 <body>
   <header class="nav in" id="nav">
     <a class="brand" href="index.html" aria-label="TokenMon home">TokenMon</a>
+    <a class="ver" href="https://github.com/tokenmonitor/token_monitor/releases/latest" data-latest-version hidden></a>
     <a class="opt" href="index.html#features">How it works</a>
     <a class="opt" href="index.html#privacy">Privacy</a>
     <a class="opt" href="/leaderboard">Leaderboard</a>
@@ -27,18 +29,10 @@
   </header>
 
   <main class="page in">
-    <div class="duo">
+    <div class="duo duo--give">
       <div>
         <h1>Support TokenMon</h1>
         <p class="lede">TokenMon is free and open source. Donations help us fix bugs and keep it working as providers change.</p>
-        <aside class="free" id="tipSkip">
-          <h3>Just here for the app?</h3>
-          <p>Go straight to the download. You don’t need to donate.</p>
-          <a class="btn btn--alt" id="tipSkipLink" href="download.html?via=support">Continue to downloads</a>
-        </aside>
-      </div>
-
-      <div>
         <div class="ledge">
           <button class="bot" type="button" aria-label="Say hello to the TokenMon character" data-mascot>
             <svg viewBox="28 23 144 154" aria-hidden="true">
@@ -80,6 +74,12 @@
           </section>
         </div>
       </div>
+
+      <aside class="free" id="tipSkip">
+        <h3>Just here for the app?</h3>
+        <p>Go straight to the download. You don’t need to donate.</p>
+        <a class="btn btn--alt" id="tipSkipLink" href="download.html?via=support">Continue to downloads</a>
+      </aside>
     </div>
   </main>
 
